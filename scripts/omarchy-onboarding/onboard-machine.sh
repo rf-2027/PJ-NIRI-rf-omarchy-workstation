@@ -45,7 +45,6 @@ OLD_FINGERPRINT="CD92AB07B1D24DC9A74EB60E76AFFCC217DB9FC4"
 KEY_URL="https://robert-flo.github.io/omarchy-personal-repo/keys/omarchy-personal-repo.pub.asc"
 ONBOARD_SCRIPT_DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 VENDORED_KEY="${ONBOARD_SCRIPT_DIR}/../../assets/keys/omarchy-personal-repo.pub.asc"
-META_REPO_URL="https://github.com/robert-flo/pj-omarchy.git"
 
 ZROOT="${ZROOT:-/z}"
 WORKSPACE_DIR="${OMARCHY_WORKSPACE_DIR:-${ZROOT}/pj-omarchy}"
@@ -160,7 +159,7 @@ Uso:
 Opciones de Rol:
   --padre, --dev        Configura la máquina como Estación de Desarrollo (Modo PADRE / DEV)
                         - Blinda pacman con IgnorePkg = omarchy-dev omarchy-settings-dev
-                        - Despliega /z/pj-omarchy y activa Modo Live con 'omarchy dev link /z/fo-omarchy'
+                        - Usa /z/pj-omarchy (clonado por el dúo de carpetas) y activa Modo Live con 'omarchy dev link /z/fo-omarchy'
                         - PADRE no corre 'omarchy update': el par -dev viene de /z/fo-omarchy vía
                           'omarchy dev link' y un update desatendido pisaría el código en vivo;
                           actualizá a mano con 'omarchy update' cuando el árbol esté limpio.
@@ -340,7 +339,7 @@ if [[ -z "$ROLE" ]]; then
   echo "       vía 'omarchy dev link' y un update desatendido pisaría el código en vivo;"
   echo "       actualizá a mano con 'omarchy update' cuando el árbol esté limpio."
   echo "     - Blinda pacman con IgnorePkg = omarchy-dev omarchy-settings-dev"
-  echo "     - Aloja workspace unificado en /z/pj-omarchy (2770 wheel) y corre 'dev link'"
+  echo "     - Usa /z/pj-omarchy si el dúo de carpetas ya lo clonó y corre 'dev link'"
   echo "     - Habilita repositorio [omarchy-personal] firmado"
   echo ""
   echo "  2) HIJA (Máquina Cliente / Producción)"
@@ -848,39 +847,20 @@ if [[ "$ROLE" == "padre" ]]; then
   # 2.1 Justificación canónica de omarchy update
   log_info "PADRE no corre 'omarchy update': el par -dev viene de $DEV_DIR vía 'omarchy dev link' y un update desatendido pisaría el código en vivo; actualizá a mano con 'omarchy update' cuando el árbol esté limpio."
 
-  # 2.2 Despliegue del meta-workspace en $WORKSPACE_DIR (NUNCA en $HOME).
-  # No se crea /z: si falta, el dúo de carpetas lo tiene que haber creado.
+  # 2.2 Meta-workspace en $WORKSPACE_DIR (NUNCA en $HOME).
+  # Solo el dúo de carpetas clona /z/pj-omarchy. Un clon existente no se toca.
   log_info "Verificando meta-workspace de la flota en $WORKSPACE_DIR..."
-  is_fresh_clone=false
-  if [[ ! -d "$WORKSPACE_DIR/.git" ]]; then
-    if [[ ! -d "$ZROOT" ]]; then
-      log_warn "[!] falta $ZROOT; el dúo de carpetas lo crea. No se clona pj-omarchy ni se crea /z desde aquí."
-    else
-      is_fresh_clone=true
-      log_change "[CAMBIO] Clonando meta-repositorio pj-omarchy en $WORKSPACE_DIR..."
-      CHANGES=$((CHANGES + 1))
-      if [[ $EUID -eq 0 && -n "${SUDO_USER:-}" ]]; then
-        run sudo -u "$SUDO_USER" git clone "$META_REPO_URL" "$WORKSPACE_DIR"
-      else
-        run git clone "$META_REPO_URL" "$WORKSPACE_DIR"
-      fi
-    fi
-  else
+  if [[ -d "$WORKSPACE_DIR/.git" ]]; then
     log_ok "[✓] ya el meta-workspace $WORKSPACE_DIR existe (se conserva sin pull para proteger cambios locales)."
+  elif [[ ! -d "$ZROOT" ]]; then
+    log_warn "[!] falta $ZROOT; el dúo de carpetas lo crea. No se clona pj-omarchy ni se crea /z desde aquí."
+  else
+    log_warn "[!] falta $WORKSPACE_DIR; el dúo de carpetas lo clona. No se clona pj-omarchy desde aquí."
   fi
 
   # 2.3 Alineación e inicialización de repositorios hijos
   log_info "Alineando repositorios hijos en $WORKSPACE_DIR..."
-  if [[ "$is_fresh_clone" == true && ("$DRY_RUN" == true || -x "$WORKSPACE_DIR/pj") ]]; then
-    log_change "[CAMBIO] Inicializando ecosistema pj en clon nuevo mediante './pj listo'..."
-    CHANGES=$((CHANGES + 1))
-    if [[ $EUID -eq 0 && -n "${SUDO_USER:-}" ]]; then
-      run sudo -u "$SUDO_USER" bash -c "cd '$WORKSPACE_DIR' && ./pj listo"
-    else
-      run bash -c "cd '$WORKSPACE_DIR' && ./pj listo"
-    fi
-  else
-    # Fallback converge: parsear proyecto.yml con awk/sed sin dependencia de yq
+  # Converge: parsear proyecto.yml con awk/sed sin dependencia de yq
     REPO_DIRS=()
     REPO_URLS=()
     REPO_RAMAS=()
@@ -956,7 +936,6 @@ if [[ "$ROLE" == "padre" ]]; then
         exit 1
       fi
     fi
-  fi
 
   # 2.4 El .code-workspace es de pj-omarchy (versionado allí; ADR 0001 §3.3).
   # Workstation no lo crea ni lo modifica: solo verifica que exista.
