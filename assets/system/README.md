@@ -50,7 +50,6 @@ Copias **exactas** de los archivos fuera de `$HOME` que gestiona esta arquitectu
 | `assets/system/etc/fish/conf.d/rclone.fish` | `/etc/fish/conf.d/` | `0644` | [[02.3 - Espacio Colaborativo z-drive y Sincronizacion Cloud\|02.3]] |
 | `assets/system/usr/local/bin/` (`sync-*`, `upload-moved-*`, `watch-moved`) | `/usr/local/bin/` | `0755` | [[02.3 - Espacio Colaborativo z-drive y Sincronizacion Cloud\|02.3]] |
 | `assets/system/etc/fuse.conf` | `/etc/fuse.conf` | `0644` | [[02.3 - Espacio Colaborativo z-drive y Sincronizacion Cloud\|02.3]] |
-| `assets/system/etc/udev/rules.d/99-almacen-btrfs.rules` | `/etc/udev/rules.d/` | `0644` | [[02.3 - Espacio Colaborativo z-drive y Sincronizacion Cloud\|02.3]] |
 | `assets/system/etc/systemd/system/` (`sync-*.service`, `sync-*.timer`) | `/etc/systemd/system/` | `0644` | [[02.3 - Espacio Colaborativo z-drive y Sincronizacion Cloud\|02.3]] |
 | `assets/system/etc/sudoers.d/99_guest-deny` | `/etc/sudoers.d/` | `0440` | [[01.7 - Usuario Especial Amnesico y Sandbox (guest)\|01.7]] / [[01.8 - Usuario Sandbox Btrfs Desechable (sandbox)\|01.8]] |
 | `assets/system/etc/polkit-1/rules.d/00-guest-block.rules` | `/etc/polkit-1/rules.d/` | `0644` | [[01.7 - Usuario Especial Amnesico y Sandbox (guest)\|01.7]] / [[01.8 - Usuario Sandbox Btrfs Desechable (sandbox)\|01.8]] |
