@@ -54,7 +54,7 @@ flowchart TD
     subgraph Capa2["02 - Almacenamiento Compartido (/z)"]
         ZPOOL["02.1 Pool Compartido /z (ACLs & Git)"]
         ZMEDIA["02.2 Wallpapers & Medios Compartidos"]
-        ZDRIVE["02.3 Espacio Colaborativo /z-drive & Cloud"]
+        ZDRIVE["/z-drive & synchub (haku-os/aur-synchub)"]
     end
 
     subgraph Capa3["03 - Toolchain Global & Workstation"]

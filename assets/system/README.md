@@ -38,8 +38,7 @@ Copias **exactas** de los archivos fuera de `$HOME` que gestiona esta arquitectu
 | `assets/system/etc/omarchy.conf` | `/etc/omarchy.conf` | `0644` | [[01.9 - Onboarding del Sistema y Repositorio Personal (Modo Padre DEV vs Hija)\|01.9]] |
 | `assets/system/usr/local/bin/fork-docs` | `/usr/local/bin/` | `0755` | [[03.6 - Ecosistema Omarchy Personal Fork y Portal fork-docs\|03.6]] |
 | `assets/system/usr/local/bin/google-chrome` | `/usr/local/bin/` | `0755` | [[03.5 - Ecosistema Google Antigravity y Android Studio Canary (BYOA)\|03.5]] |
-| `assets/system/usr/local/bin/` (`sync-*`, `upload-moved-*`, `watch-moved`) | `/usr/local/bin/` | `0755` | [[02.3 - Espacio Colaborativo z-drive y Sincronizacion Cloud\|02.3]] |
-| `assets/system/etc/systemd/system/` (`sync-*.service`, `sync-*.timer`) | `/etc/systemd/system/` | `0644` | [[02.3 - Espacio Colaborativo z-drive y Sincronizacion Cloud\|02.3]] |
+| `assets/system/usr/local/bin/sync-hub-bar` | `/usr/local/bin/` | `0755` | Widget de barra Quickshell (se preserva hasta el slice de Clavis) |
 | `assets/system/etc/sudoers.d/99_guest-deny` | `/etc/sudoers.d/` | `0440` | [[01.7 - Usuario Especial Amnesico y Sandbox (guest)\|01.7]] / [[01.8 - Usuario Sandbox Btrfs Desechable (sandbox)\|01.8]] |
 | `assets/system/etc/polkit-1/rules.d/00-guest-block.rules` | `/etc/polkit-1/rules.d/` | `0644` | [[01.7 - Usuario Especial Amnesico y Sandbox (guest)\|01.7]] / [[01.8 - Usuario Sandbox Btrfs Desechable (sandbox)\|01.8]] |
 | `assets/system/etc/pam.d/` (`su`, `system-login`) | `/etc/pam.d/` | `0644` | [[01.7 - Usuario Especial Amnesico y Sandbox (guest)\|01.7]] / [[01.8 - Usuario Sandbox Btrfs Desechable (sandbox)\|01.8]] |

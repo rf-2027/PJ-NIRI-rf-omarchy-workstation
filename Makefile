@@ -25,6 +25,5 @@ include make/install.mk
 include make/doctor.mk
 include make/secrets.mk
 include make/forks.mk
-include make/sync.mk
 include make/sandbox.mk
 include make/quality.mk
