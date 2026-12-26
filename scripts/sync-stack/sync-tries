@@ -16,7 +16,6 @@ LOCAL_SNAPSHOTS="${LOCAL_MOUNT}/.snapshots"
 CLOUD_DEST="gdrive:gracie"
 
 STATE_DIR="/z-drive/.sync-state"
-mkdir -p "$STATE_DIR"
 LOG_FILE="${STATE_DIR}/sync-tries.log"
 DELETIONS_LOG="${STATE_DIR}/sync-tries-deletions.log"
 LOCK_FILE="${STATE_DIR}/sync-tries.lock"
@@ -268,7 +267,6 @@ if [[ "$MODE" == "pull" ]]; then
     echo "  RÉPLICA / RESTAURACIÓN DE TRIES (GITHUB SSoT + CLOUD BACKUP)   "
     echo "=================================================================="
     echo "Destino local: $SOURCE"
-    mkdir -p "$SOURCE" "$VAULT_SOURCE"
 
     PULL_RCLONE_OPTS=()
     PULL_RSYNC_OPTS=("-a")

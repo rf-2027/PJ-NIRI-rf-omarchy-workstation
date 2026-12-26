@@ -14,7 +14,6 @@ CONFIG_FILE="/etc/rclone/sync-uploads-gracie.conf"
 USER_CONFIG="${HOME}/.config/sync-uploads-gracie/config"
 
 STATE_DIR="/z-drive/.sync-state"
-mkdir -p "$STATE_DIR"
 LOG_FILE="${STATE_DIR}/sync-uploads-gracie.log"
 LOCK_FILE="${STATE_DIR}/sync-uploads-gracie.lock"
 
@@ -95,7 +94,6 @@ if ! flock -n 202; then
     exit 0
 fi
 
-mkdir -p "$LOCAL_DIR"
 log "=== Iniciando sincronización de Uploads-Gracie (Rol: ${ROLE^^}) ==="
 
 RCLONE_FLAGS=(

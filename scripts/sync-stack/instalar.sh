@@ -54,13 +54,7 @@ if [[ -f /etc/fuse.conf ]]; then
     sed -i 's/^#user_allow_other/user_allow_other/' /etc/fuse.conf
 fi
 
-# 2. Configurar rol en /etc/rclone/
-echo "[2/6] Configurando roles en /etc/rclone/..."
-mkdir -p /etc/rclone
-echo "ROLE=\"${ROLE}\"" > /etc/rclone/sync-idalia.conf
-echo "ROLE=\"${ROLE}\"" > /etc/rclone/sync-uploads-gracie.conf
-chmod 644 /etc/rclone/sync-idalia.conf /etc/rclone/sync-uploads-gracie.conf
-echo "   [✓] Rol asignado: ${ROLE^^}"
+# 2. El dúo de synchub escribe sync-idalia.conf, sync-uploads-gracie.conf y exclusiones-sync.txt.
 
 # 3. Instalar ejecutables en /usr/local/bin
 echo "[3/6] Instalando scripts globales en /usr/local/bin/..."
@@ -84,11 +78,7 @@ for script in "${SCRIPTS[@]}"; do
     fi
 done
 
-# Instalar lista de exclusiones
-if [[ -f "$SCRIPT_DIR/exclusiones.txt" ]]; then
-    install -Dm644 "$SCRIPT_DIR/exclusiones.txt" /etc/rclone/exclusiones-sync.txt
-    echo "   [✓] /etc/rclone/exclusiones-sync.txt"
-fi
+# exclusiones-sync.txt lo instala el dúo de synchub.
 
 # 4. Instalar módulos visuales de Quickshell (Omarchy Bar)
 echo "[4/6] Desplegando módulos visuales de Quickshell..."
@@ -140,28 +130,19 @@ echo "[6/7] Instalando servicios y temporizadores systemd..."
 UNITS_DIR="$SCRIPT_DIR/systemd"
 if [[ -d "$UNITS_DIR" ]]; then
     for unit in "$UNITS_DIR"/*; do
+        [[ -f "$unit" ]] || continue
+        case "$(basename "$unit")" in
+            rclone-gdrive-mount.service) continue ;;
+        esac
         install -Dm644 "$unit" "/etc/systemd/system/$(basename "$unit")"
     done
     systemctl daemon-reload
 
-    # Habilitar temporizadores y montaje
-    mkdir -p /z-drive/cloud /var/cache/rclone/cloud
-    chown -R root:wheel /z-drive/cloud
-    chmod 2770 /z-drive/cloud
-    setfacl -d -m u::rwx,g::rwx,o::--- /z-drive/cloud 2>/dev/null || true
-
-    for u in /home/* /etc/skel; do
-        [[ -d "$u" ]] && ln -sfn /z-drive/cloud "$u/Cloud"
-        if [[ "$u" != "/etc/skel" ]]; then
-            u_name="$(basename "$u")"
-            chown -h "$u_name:$u_name" "$u/Cloud" 2>/dev/null || true
-        fi
-    done
+    mkdir -p /var/cache/rclone/cloud
 
     systemctl enable --now sync-tries.timer sync-idalia.timer sync-uploads-gracie.timer
     systemctl enable --now sync-tries-watcher.service
-    systemctl enable --now rclone-gdrive-mount.service
-    echo "   [✓] Temporizadores, watcher y montaje cloud FUSE habilitados y activos."
+    echo "   [✓] Temporizadores y watcher habilitados. El montaje FUSE lo arranca chezmoi tras el dúo."
 fi
 
 # 7. Resumen final

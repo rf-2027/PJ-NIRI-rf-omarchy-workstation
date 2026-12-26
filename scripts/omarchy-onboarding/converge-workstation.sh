@@ -7,8 +7,8 @@
 #   - Capa 01: Sudoers infalible, Fix Intel i915 (SAGV), /etc/skel, Usuarios
 #              (niri, niri-test, nyxuri, nyxuri-upstream, omarchy-test,
 #               guest, sandbox), SDDM tema Rice (fondo fijo, sin autologin).
-#   - Capa 02: Almacenamiento compartido (/z, /zt, /z-drive), Wallpapers,
-#              watchers de permisos y suite declarativa synchub + rclone.
+#   - Capa 02: Fondos de sistema. Las carpetas compartidas, los clones, los
+#              watchers y synchub/rclone los instala el dúo vía chezmoi en haku.
 #   - Capa 03: Paquetes [omarchy-personal] (ravn-*, herdr), Toolchain global
 #              (C/C++, Rust, Go, Java, Node/pnpm, Ghostty, Yazi, Atuin, etc.),
 #              tipografías, variables Android SDK y fork-docs.
@@ -25,7 +25,7 @@ set -euo pipefail
 # llenarlo; se prefiere /zt/.tmp (disco real) cuando existe.
 if [[ -z "${TMPDIR:-}" || "${TMPDIR}" == "/tmp" ]]; then
   RF_TMP_ROOT="${RF_TMP_ROOT:-/zt/.tmp}"
-  if mkdir -p "$RF_TMP_ROOT" 2>/dev/null && [[ -w "$RF_TMP_ROOT" ]]; then
+  if [[ -d "$RF_TMP_ROOT" && -w "$RF_TMP_ROOT" ]]; then
     export TMPDIR="$RF_TMP_ROOT"
   fi
 fi
@@ -559,95 +559,11 @@ fi
 # declarativa, unificada e idempotente a través de Chezmoi (/z/rf-dotfiles) en Capa 04.
 
 # ==============================================================================
-# CAPA 02: Almacenamiento Compartido (/z, /zt, /z-drive), Wallpapers y synchub
+# CAPA 02: Fondos de sistema (las carpetas compartidas las crea el dúo)
 # ==============================================================================
 echo ""
-log_info "=== [Capa 02] Almacenamiento Compartido (/z, /zt, /z-drive), Wallpapers y synchub ==="
-
-SHARED_DIRS=(
-  "/z:2770"
-  "/z/nvims:2770"
-  "/z/wallpaper-collection:2770"
-  "/z/android-projects:2770"
-  "/z-home-repos:2770"
-  "/zt:2770"
-  "/z-drive:2770"
-  "/z-drive/tries:2770"
-  "/z-drive/vaughan:2770"
-  "/z-drive/idalia:2770"
-  "/z-drive/uploads-gracie:2770"
-  "/z-drive/boveda:2770"
-  "/z-drive/cloud:2770"
-  "/opt/android-sdk:2770"
-)
-
-for entry in "${SHARED_DIRS[@]}"; do
-  dir_path="${entry%:*}"
-  dir_mode="${entry#*:}"
-  if [[ ! -d "$dir_path" ]]; then
-    log_change "[CAMBIO] Creando directorio compartido $dir_path ($dir_mode root:wheel)..."
-    CHANGES=$((CHANGES + 1))
-    run install -d -o root -g wheel -m "$dir_mode" "$dir_path"
-    run setfacl -m g:wheel:rwx -m d:g:wheel:rwx "$dir_path"
-  elif ! mountpoint -q "$dir_path" 2>/dev/null; then
-    cur_stat="$(stat -c '%a:%G' "$dir_path" 2>/dev/null || echo "")"
-    cur_acl_hits="$(getfacl -p "$dir_path" 2>/dev/null | grep -Ec '^(group:wheel:rwx|default:group:wheel:rwx)$' || true)"
-    if [[ "$cur_stat" != "${dir_mode}:wheel" || "${cur_acl_hits:-0}" -lt 2 ]]; then
-      log_change "[CAMBIO] Reparando permisos/ACL en directorio compartido $dir_path ($cur_stat -> ${dir_mode}:wheel)..."
-      CHANGES=$((CHANGES + 1))
-      run chgrp wheel "$dir_path"
-      run chmod "$dir_mode" "$dir_path"
-      run setfacl -m g:wheel:rwx -m d:g:wheel:rwx "$dir_path"
-    fi
-  fi
-done
-log_ok "[✓] ya la estructura de directorios compartidos (/z, /zt, /z-home-repos, /z-drive, /opt/android-sdk) existe."
-
-# Repositorio canónico unificado de dotfiles (Chezmoi SSoT)
-RF_DOTFILES_DIR="/z/rf-dotfiles"
-if [[ ! -d "$RF_DOTFILES_DIR/.git" ]]; then
-  log_change "[CAMBIO] Clonando repositorio canónico de dotfiles rf-dotfiles en $RF_DOTFILES_DIR..."
-  CHANGES=$((CHANGES + 1))
-  if [[ "$DRY_RUN" == false ]]; then
-    git clone https://github.com/robert-flo/rf-dotfiles.git "$RF_DOTFILES_DIR"
-    chown -R "$INVOKING_USER:wheel" "$RF_DOTFILES_DIR"
-    chmod -R g+rwX "$RF_DOTFILES_DIR"
-    chmod g+s "$RF_DOTFILES_DIR"
-    git -C "$RF_DOTFILES_DIR" config core.fileMode false
-  fi
-else
-  if [[ "$DRY_RUN" == false ]]; then
-    sudo -u "$INVOKING_USER" git -C "$RF_DOTFILES_DIR" pull --ff-only origin master >/dev/null 2>&1 || true
-  fi
-  log_ok "[✓] ya el repositorio compartido de dotfiles /z/rf-dotfiles está sincronizado."
-fi
-
-# Repositorio canónico unificado de wallpapers (SSoT de fondos compartidos y videos)
-WALLPAPER_COLLECTION_DIR="/z/wallpaper-collection"
-if [[ ! -d "$WALLPAPER_COLLECTION_DIR/.git" ]]; then
-  log_change "[CAMBIO] Clonando repositorio canónico de wallpapers en $WALLPAPER_COLLECTION_DIR..."
-  CHANGES=$((CHANGES + 1))
-  if [[ "$DRY_RUN" == false ]]; then
-    git clone https://github.com/robert-flo/wallpaper-collection.git "$WALLPAPER_COLLECTION_DIR"
-    chown -R "$INVOKING_USER:wheel" "$WALLPAPER_COLLECTION_DIR"
-    chmod -R g+rwX "$WALLPAPER_COLLECTION_DIR"
-    chmod g+s "$WALLPAPER_COLLECTION_DIR"
-    git -C "$WALLPAPER_COLLECTION_DIR" config core.fileMode false
-  fi
-else
-  if [[ "$DRY_RUN" == false ]]; then
-    sudo -u "$INVOKING_USER" git -C "$WALLPAPER_COLLECTION_DIR" pull --ff-only origin master >/dev/null 2>&1 || true
-  fi
-  log_ok "[✓] ya el repositorio compartido de wallpapers /z/wallpaper-collection está sincronizado."
-fi
-
-# Watchers de permisos y unidades systemd
-for bin_f in fix_shared_dir_perms.sh z-perms_watcher.sh zt-perms_watcher.sh z-drive-perms_watcher.sh z-home-repos-perms_watcher.sh android-sdk-perms_watcher.sh android-projects-perms_watcher.sh; do
-  install_sys_file "/usr/local/bin/${bin_f}" "0755" "root:root"
-done
-for unit_f in z-perms.service z-perms.timer zt-perms.service zt-perms.timer z-drive-perms.service z-drive-perms.timer z-home-repos-perms.service z-home-repos-perms.timer android-sdk-perms.service android-sdk-perms.timer android-projects-perms.service android-projects-perms.timer; do
-  install_sys_file "/etc/systemd/system/${unit_f}" "0644" "root:root"
-done
+log_info "=== [Capa 02] Fondos de sistema; carpetas compartidas a cargo del dúo ==="
+log_ok "[✓] /z, /zt, /z-drive y clones los crea y repara haku-os/aur-shared_dir (chezmoi en haku)."
 
 # Wallpapers de sistema para Clavis
 if [[ "$DRY_RUN" == false ]]; then
@@ -664,32 +580,15 @@ if [[ ! -f /usr/share/backgrounds/wallhaven-rq6yqm.jpg ]]; then
   run curl -sL -o /usr/share/backgrounds/wallhaven-rq6yqm.jpg https://w.wallhaven.cc/full/rq/wallhaven-rq6yqm.jpg || true
 fi
 
-# Suite declarativa synchub y rclone
-install_sys_file "/etc/fuse.conf" "0644" "root:root"
-install_sys_file "/etc/environment.d/20-rclone.conf" "0644" "root:root"
-install_sys_file "/etc/profile.d/20-rclone.sh" "0755" "root:root"
-install_sys_file "/etc/fish/conf.d/rclone.fish" "0644" "root:root"
-install_sys_file "/etc/rclone/exclusiones-sync.txt" "0644" "root:wheel"
-install_sys_file "/etc/rclone/sync-idalia.conf" "0644" "root:wheel"
-install_sys_file "/etc/rclone/sync-uploads-gracie.conf" "0644" "root:wheel"
-if [[ ! -f /etc/rclone/rclone.conf ]]; then
-  install_sys_file "/etc/rclone/rclone.conf" "0660" "root:wheel"
-fi
-
-for sh_conf in "$SYS_ASSETS"/etc/synchub/targets.d/*.conf; do
-  [[ -f "$sh_conf" ]] || continue
-  install_sys_file "/etc/synchub/targets.d/$(basename "$sh_conf")" "0644" "root:wheel"
-done
-for sh_bin in synchub sync-all sync-hub-bar sync-idalia sync-status sync-tries sync-vaughan sync-tries-watcher sync-uploads-gracie upload-moved-gdrive upload-moved-shutdown-supervisor watch-moved; do
+# Suite vieja de sync (el dúo de synchub instala rclone, fuse, synchub y el montaje)
+for sh_bin in sync-all sync-hub-bar sync-idalia sync-status sync-tries sync-vaughan sync-tries-watcher sync-uploads-gracie upload-moved-gdrive upload-moved-shutdown-supervisor watch-moved; do
   install_sys_file "/usr/local/bin/${sh_bin}" "0755" "root:root"
 done
-for sh_unit in synchub@.service synchub@.timer synchub-btrfs-attach.service rclone-gdrive-mount.service \
-               sync-idalia.service sync-idalia.timer sync-tries.service sync-tries.timer sync-tries-watcher.service \
+for sh_unit in sync-idalia.service sync-idalia.timer sync-tries.service sync-tries.timer sync-tries-watcher.service \
                sync-vaughan.service sync-vaughan.timer \
                sync-uploads-gracie.service sync-uploads-gracie.timer; do
   install_sys_file "/etc/systemd/system/${sh_unit}" "0644" "root:root"
 done
-install_sys_file "/etc/udev/rules.d/99-almacen-btrfs.rules" "0644" "root:root"
 
 # ==============================================================================
 # CAPA 03: Paquetes [omarchy-personal], Toolchain Global, Fuentes y Android
@@ -952,9 +851,8 @@ echo ""
 log_info "=== [Capa 04] Entornos de Escritorio: Niri Edge, key-cli, Clavis y Nyxuri ==="
 
 if [[ ! -d "$BUILD_DIR" ]]; then
-  log_change "[CAMBIO] Creando directorio de compilación $BUILD_DIR..."
-  CHANGES=$((CHANGES + 1))
-  run install -d -o "$INVOKING_USER" -g wheel -m 2770 "$BUILD_DIR"
+  log_warn "[!] falta $BUILD_DIR; lo crea el dúo de carpetas (haku-os/aur-shared_dir). Se omite la compilación en Capa 04."
+  SKIP_BUILDS=true
 fi
 if ! git -C / config --system --get-all safe.directory 2>/dev/null | grep -qxF "${BUILD_DIR}/*"; then
   run git -C / config --system --add safe.directory "${BUILD_DIR}/*"
@@ -1526,13 +1424,7 @@ if [[ "$DRY_RUN" == false ]]; then
   systemctl daemon-reload
   SYSTEMD_UNITS=(
     forkhub.timer niri-update.timer
-    z-perms.service z-perms.timer
-    zt-perms.service zt-perms.timer
-    z-drive-perms.service z-drive-perms.timer
-    z-home-repos-perms.service z-home-repos-perms.timer
-    android-sdk-perms.service android-sdk-perms.timer
-    android-projects-perms.service android-projects-perms.timer
-    rclone-gdrive-mount.service sync-tries-watcher.service
+    sync-tries-watcher.service
     sync-tries.timer sync-vaughan.timer sync-idalia.timer sync-uploads-gracie.timer
   )
   # vpn-update.timer deshabilitado a propósito hasta configurar una suscripción
@@ -1546,11 +1438,6 @@ if [[ "$DRY_RUN" == false ]]; then
       systemctl enable --now "$unit_en" 2>/dev/null || systemctl enable "$unit_en" 2>/dev/null || true
     fi
   done
-  if [[ -f /etc/rclone/rclone.conf ]] && ! systemctl is-active --quiet rclone-gdrive-mount.service 2>/dev/null; then
-    log_change "[CAMBIO] Iniciando rclone-gdrive-mount.service para FUSE Cloud..."
-    CHANGES=$((CHANGES + 1))
-    systemctl start rclone-gdrive-mount.service 2>/dev/null || true
-  fi
   udevadm control --reload-rules 2>/dev/null || true
 fi
 

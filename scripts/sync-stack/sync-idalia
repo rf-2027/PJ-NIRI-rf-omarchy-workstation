@@ -16,7 +16,6 @@ CONFIG_FILE="/etc/rclone/sync-idalia.conf"
 USER_CONFIG="${HOME}/.config/sync-idalia/config"
 
 STATE_DIR="/z-drive/.sync-state"
-mkdir -p "$STATE_DIR"
 LOG_FILE="${STATE_DIR}/sync-idalia.log"
 LOCK_FILE="${STATE_DIR}/sync-idalia.lock"
 
@@ -110,7 +109,6 @@ if ! flock -n 201; then
     exit 0
 fi
 
-mkdir -p "$LOCAL_DIR"
 log "=== Iniciando sincronización de Idalia (Rol: ${ROLE^^}) ==="
 
 RCLONE_FLAGS=(

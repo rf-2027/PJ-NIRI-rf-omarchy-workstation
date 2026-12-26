@@ -18,7 +18,7 @@ date: 2026-12-01
 
 > [!NOTE]
 > **Navegación de Capa:**
-> * Anterior: [[07.6 - Estandar de Duo Repositorios y Arbol de Decision (git-setup vs shared_dir)]]
+> * Anterior: [[07.5 - Catalogo y Manual de Herramientas CLI del Playbook]]
 > * Subir al Hub: [[07.0 - Referencias del Sistema (MOC)|📑 Hub de Capa 07]]
 > * Índice Maestro: [[00_0_mapa_general_del_sistema|🏠 Inicio (MOC)]]
 > * Catálogo CLI relacionado: [[07.5 - Catalogo y Manual de Herramientas CLI del Playbook]]
@@ -55,13 +55,6 @@ scripts/
 │   └── systemd/
 │       ├── forkhub.service                   (9 lín.)   Ejecuta /usr/local/bin/forkhub update --all
 │       └── forkhub.timer                     (10 lín.)  Diario 04:30 con RandomizedDelaySec=1800
-│
-├── synchub/                                  Suite declarativa de sincronización (/z-drive -> Btrfs + Google Drive)
-│   ├── synchub                               (527 lín.)  CLI declarativa con retención GFS en Btrfs
-│   ├── targets.d/                            (4 .conf: boveda, idalia, tries, uploads-gracie)
-│   └── systemd/
-│       ├── synchub@.service                  (10 lín.)  Instancia parametrizada: /usr/local/bin/synchub sync %i
-│       └── synchub@.timer                    (12 lín.)  OnBootSec=5min, OnUnitActiveSec=30min
 │
 ├── sync-stack/                               Scripts individuales de respaldo /z-drive, watcher, barra QML y transferencias
 │   ├── instalar.sh                           (172 lín.)  Instalador manual de la suite en /usr/local/bin y systemd
@@ -107,22 +100,12 @@ scripts/
 ├── sandbox-btrfs/                            Sesión amnésica desechable sobre Btrfs CoW
 │   └── sandbox-btrfs-manager.sh              (106 lín.)  Rollback instantáneo de /home/sandbox desde /home/.sandbox-golden
 │
-└── android-stack/                            Stack Google/Android + carpeta embebida pj-domina-rf-shared_dir
-    ├── install_full_stack.sh                 (307 lín.)  Instalador one-shot de Antigravity, Android Studio, SDK, gcloud y firebase
-    ├── nuevo-usuario.sh                      (170 lín.)  Aprovisiona Bash + Fish + agy/firebase + SDK compartido por usuario
-    ├── setup_other_user.sh                   (61 lín.)   Variante anterior (solo Bash y ANDROID_HOME=$HOME/Android/Sdk)
-    ├── guia_archivos_home_y_comparticion_multi_usuario.md (223 lín.)
-    ├── prompt_agente_instalacion_antigravity_android_studio.md (292 lín.)
-    └── pj-domina-rf-shared_dir/              (carpeta embebida versionada directo en git, sin .gitmodules)
-        ├── shared_dir                        (62 lín.)   CLI instaladora de directorios compartidos 2770 + ACL + watcher + timer
-        ├── helper/common.sh                  (106 lín.)  Librería compartida (validaciones, colores, dependencias)
-        ├── scripts/
-        │   ├── configure_shared_directory.sh (196 lín.)  Motor de creación de permisos, fix_shared_dir_perms.sh y systemd
-        │   └── verify_shared_dir_monitoring.sh (161 lín.) Prueba en vivo del watcher con marcador temporal
-        ├── Makefile + make/{git,docker,aliases}.mk
-        ├── .git-hooks/pre-commit             (164 lín.)  Hook shfmt + shellcheck
-        ├── .vscode/shellcheck.sh             (44 lín.)   Linter helper para el editor
-        └── tests/{shared_dir,docker-make,git-make,changelog-automation}.sh
+└── android-stack/                            Stack Google/Android (carpetas /z las crea el dúo haku-os/aur-shared_dir)
+    ├── install_full_stack.sh                 Instalador one-shot de Antigravity, Android Studio, SDK, gcloud y firebase
+    ├── nuevo-usuario.sh                      Aprovisiona Bash + Fish + agy/firebase + SDK compartido por usuario
+    ├── setup_other_user.sh                   Variante anterior (solo Bash y ANDROID_HOME=$HOME/Android/Sdk)
+    ├── guia_archivos_home_y_comparticion_multi_usuario.md
+    └── prompt_agente_instalacion_antigravity_android_studio.md
 ```
 
 ---
@@ -151,10 +134,7 @@ flowchart LR
         U1501["user@1501.service.d/rollback.conf\n(ExecStopPost)"]
         S_BOOT["sandbox-btrfs-boot-reset.service"]
         S_FORK["forkhub.timer -> forkhub.service"]
-        S_SHUB["synchub@.timer -> synchub@.service"]
-        S_UDEV["99-almacen-btrfs.rules ->\nsynchub-btrfs-attach.service"]
         S_STACK["sync-{tries,vaughan,idalia,uploads-gracie}.timer\n+ sync-tries-watcher.service"]
-        S_PERMS["{z,zt,z-drive,z-home-repos,\nandroid-sdk,android-projects}-perms.{service,timer}"]
     end
 
     subgraph CORE["Scripts principales en scripts/"]
@@ -168,13 +148,11 @@ flowchart LR
         CIF["secrets/cifrar-secretos.sh"]
         PROB["secrets/probar-descifrado.sh"]
         FK["forkhub/forkhub"]
-        SHUB["synchub/synchub"]
         SALL["sync-stack/sync-all"]
         SSTAT["sync-stack/sync-status"]
         SIND["sync-stack/sync-{tries,vaughan,idalia,uploads-gracie}\n+ sync-tries-watcher"]
         GUEST["guest-sandbox/guest-session-manager.sh"]
         SAND["sandbox-btrfs/sandbox-btrfs-manager.sh"]
-        SDIR["android-stack/pj-domina-rf-shared_dir/shared_dir"]
     end
 
     M_INST --> ONB
@@ -197,10 +175,7 @@ flowchart LR
     U1501 --> SAND
     S_BOOT --> SAND
     S_FORK --> FK
-    S_SHUB --> SHUB
-    S_UDEV --> SHUB
     S_STACK --> SIND
-    SDIR -.->|"genera watchers y unidades"| S_PERMS
 ```
 
 > [!WARNING]
@@ -235,7 +210,7 @@ flowchart TD
     ONB2 -->|"upstream / sync-upstream --all"| FK2["forkhub/forkhub"]
     CONV2 -->|"Capa 01 secretos"| DESB2
 
-    subgraph SYNC["synchub/ y sync-stack/"]
+    subgraph SYNC["sync-stack/"]
         QML["sync-hub.qml / sync-tries.qml"] -->|"polling JSON"| BAR["sync-hub-bar"]
         QML -->|"clic"| SALL2["sync-all"]
         QML -->|"clic derecho"| SSTAT2["sync-status"]
@@ -247,7 +222,6 @@ flowchart TD
         SALL2 --> SI
         SALL2 --> SU
         WT["sync-tries-watcher"] -->|"debounce 300s"| ST
-        SHUB2["synchub/synchub"] -->|"status"| SSTAT2
         ST -.->|"status"| SSTAT2
         SV -.->|"status"| SSTAT2
         SI -.->|"status"| SSTAT2
@@ -260,10 +234,7 @@ flowchart TD
     end
 
     subgraph ANDROID["android-stack/"]
-        FULL["install_full_stack.sh"] -->|"sudo bash"| SDIR2["pj-domina-rf-shared_dir/shared_dir"]
-        FULL -->|"bash"| NUEVO["nuevo-usuario.sh"]
-        SDIR2 -->|"source"| COM["helper/common.sh"]
-        SDIR2 -->|"source"| CONF["scripts/configure_shared_directory.sh"]
+        FULL["install_full_stack.sh"] -->|"bash"| NUEVO["nuevo-usuario.sh"]
     end
 ```
 
@@ -275,12 +246,11 @@ Al revisar el código línea por línea saltan a la vista estos solapamientos ac
 
 | Par / Grupo solapado | Qué comparte hoy | Diferencia práctica real |
 | :--- | :--- | :--- |
-| **`scripts/synchub/synchub`** vs. **`scripts/sync-stack/sync-*`** | Sincronización de `/z-drive/{tries,idalia,uploads-gracie,boveda}` hacia Btrfs y Google Drive (`rclone` + `rsync` + escudo de carpeta vacía). | `synchub` es un único CLI declarativo (`/etc/synchub/targets.d/*.conf`, `synchub@.{service,timer}`, retención GFS en Btrfs y disparo `udev` en `synchub-btrfs-attach.service`), aunque delega `synchub status` a `sync-status`. `sync-stack/` trae un script por carpeta, `sync-all` (usado por `make sync`), `sync-vaughan` (que no tiene `.conf` en `synchub/targets.d/`), `sync-tries-watcher` (debounce 5 min), `sync-hub-bar` y los scripts legados `upload-moved-*` / `watch-moved`. |
-| **`scripts/sync-stack/instalar.sh`** vs. **`scripts/omarchy-onboarding/converge-workstation.sh`** | Despliegue en `/usr/local/bin/`, `/etc/rclone/` y `/etc/systemd/system/` de la suite de `/z-drive`. | `converge-workstation.sh` copia desde `assets/system/` e incluye `sync-vaughan` y `synchub`; `instalar.sh` copia desde `scripts/sync-stack/` pero **omite `sync-vaughan` y `sync-vaughan.timer`** en sus arreglos de instalación. |
+| **`scripts/sync-stack/instalar.sh`** vs. **`scripts/omarchy-onboarding/converge-workstation.sh`** | Despliegue en `/usr/local/bin/` y `/etc/systemd/system/` de la suite vieja de `/z-drive`. | `converge-workstation.sh` copia desde `assets/system/`; `instalar.sh` copia desde `scripts/sync-stack/` pero **omite `sync-vaughan` y `sync-vaughan.timer`** en sus arreglos de instalación. synchub vive en su dúo. |
 | **`scripts/sync-stack/sync-hub.qml`** vs. **`scripts/sync-stack/sync-tries.qml`** | Widget de Quickshell para la barra (239 líneas cada uno). | Son **archivos idénticos byte a byte** y ambos conservan rutas hardcodeadas `/home/tanjiro/.local/bin/sync-hub-bar` y `/home/tanjiro/.local/bin/sync-all`. |
 | **`scripts/secrets/cifrar-secretos.sh`** vs. **`scripts/secrets/recifrar-interactivo.sh`** | Ambos hacen `source lib-frase.sh` y ejecutan `cifrar_paquete_seguro`. | `cifrar-secretos.sh` es el envoltorio directo que invoca `make lock-secrets`; `recifrar-interactivo.sh` añade pantalla limpia, listado previo del staging y pregunta final para borrar el directorio temporal. |
 | **`scripts/android-stack/nuevo-usuario.sh`** vs. **`scripts/android-stack/setup_other_user.sh`** | Aprovisionamiento por usuario de `ANDROID_HOME`, `agy`, `firebase`, `google-chrome` y SDK Python `google-antigravity`. | `nuevo-usuario.sh` (invocado por `install_full_stack.sh`) apunta `ANDROID_HOME` a `/opt/android-sdk`, añade `/z/android-projects` y configura Bash + Fish. `setup_other_user.sh` es una versión anterior solo para Bash que sigue apuntando `ANDROID_HOME` a `$HOME/Android/Sdk`. |
-| **`scripts/android-stack/install_full_stack.sh`** vs. **`scripts/omarchy-onboarding/converge-workstation.sh`** | Instalación de toolchain Android/Java/Kotlin/Gradle, paquetes AUR de Google y `/etc/profile.d/android.sh`. | `install_full_stack.sh` compila paquetes AUR con `makepkg` directo y llama a `pj-domina-rf-shared_dir/shared_dir`; `converge-workstation.sh` (Capa 03) instala vía `pacman` + `yay` leyendo `.chezmoidata/packages.json` y espejos de `assets/system/`. |
+| **`scripts/android-stack/install_full_stack.sh`** vs. **`scripts/omarchy-onboarding/converge-workstation.sh`** | Instalación de toolchain Android/Java/Kotlin/Gradle, paquetes AUR de Google y `/etc/profile.d/android.sh`. | `install_full_stack.sh` compila paquetes AUR con `makepkg` directo; `converge-workstation.sh` (Capa 03) instala vía `pacman` + `yay` leyendo `.chezmoidata/packages.json` y espejos de `assets/system/`. Las carpetas `/z` las crea el dúo haku-os/aur-shared_dir. |
 | **`scripts/piloto-home/aislar-niri-test.sh`** vs. **`scripts/piloto-home/piloto-home.sh wipe`** | Detener `user@uid` y convertir `/home/niri-test` en subvolumen Btrfs dedicado (`700`). | `aislar-niri-test.sh` es un helper puntual solo para `niri-test` (sin snapshot previo); `piloto-home.sh wipe` opera sobre cualquier `*-test` y toma snapshot de seguridad antes de recrear. |
 
 ---
@@ -322,7 +292,7 @@ Al revisar el código línea por línea saltan a la vista estos solapamientos ac
 - **Variables de entorno:** `ZROOT` (default `/z`), `OMARCHY_WORKSPACE_DIR` (default `$ZROOT/pj-omarchy`), `DEV_DIR` (default `$ZROOT/fo-omarchy`), `PACMAN_CONF` (`/etc/pacman.conf`), `PACMAN_D` (`/etc/pacman.d`), `SUDOERS_D` (`/etc/sudoers.d`), `FORKHUB_CONF_DIR` (`/etc/forkhub/repos.d`), `SKIP_FORK_SYNC` (`false`), `SUDO_USER`, `TMPDIR`.
 
 #### `scripts/omarchy-onboarding/converge-workstation.sh` (~1417 líneas)
-- **Qué hace:** Converge de forma idempotente y no-destructiva las capas 01 a 07 completas de la workstation leyendo espejos de `assets/system/` y paquetes de `/z/rf-dotfiles/.chezmoidata/packages.json`: sudoers + `zz_04_<admin>`, secretos `age`, fix `i915.conf` + `mkinitcpio -P`, `/etc/skel` intacto, provisión unificada sin `/etc/skel` (`up_create_user_no_skel`) para los 10 perfiles estándar (`niri`, `niri-classic`, `niri-upstream`, `niri-test`, `nyxuri`, `nyxuri-upstream`, `nyxuri-upstream`, `omarchy-test`, `hyde`, `alexsh`) y amnésicos (`guest`, `sandbox`), SDDM tema Rice, directorios `/z*` y `/opt/android-sdk`, clones `/z/rf-dotfiles` y `/z/wallpaper-collection`, watchers de permisos, `synchub` + `sync-stack` + `rclone`, paquetes oficiales/personales/AUR + SDK Android, compilación de `niri-edge`/`key-cli`/`quickshell` (Clavis, Classic, Upstream)/`clavis-fish-theme`/`my_zsh_prompt`, MacTahoe, Nyxuri (Edge + Stable), delegación de `alexsh` a `install-alexsh.sh --embedded`, `chezmoi apply` (incluyendo `nyxuri-upstream`), wrappers Neovim, `forkhub`, symlink `omarchy-onboard` y habilitación de timers `systemd`.
+- **Qué hace:** Converge de forma idempotente y no-destructiva las capas 01 a 07 completas de la workstation leyendo espejos de `assets/system/` y paquetes de `/z/rf-dotfiles/.chezmoidata/packages.json`: sudoers + `zz_04_<admin>`, secretos `age`, fix `i915.conf` + `mkinitcpio -P`, `/etc/skel` intacto, provisión unificada sin `/etc/skel` (`up_create_user_no_skel`) para los 10 perfiles estándar (`niri`, `niri-classic`, `niri-upstream`, `niri-test`, `nyxuri`, `nyxuri-upstream`, `nyxuri-upstream`, `omarchy-test`, `hyde`, `alexsh`) y amnésicos (`guest`, `sandbox`), SDDM tema Rice, `sync-stack` (las carpetas, watchers, clones y synchub los instala el dúo vía chezmoi en haku), paquetes oficiales/personales/AUR + SDK Android, compilación de `niri-edge`/`key-cli`/`quickshell` (Clavis, Classic, Upstream)/`clavis-fish-theme`/`my_zsh_prompt`, MacTahoe, Nyxuri (Edge + Stable), delegación de `alexsh` a `install-alexsh.sh --embedded`, `chezmoi apply` (incluyendo `nyxuri-upstream`), wrappers Neovim, `forkhub`, symlink `omarchy-onboard` y habilitación de timers `systemd`.
 - **Quién lo invoca:** `make converge`, `make audit` (`--dry-run`), `onboard-machine.sh --full`, `regen-user.sh` (re-aprovisionamiento post-wipe) o manual con `sudo`.
 - **A quién llama:** Hace `source` de `scripts/omarchy-onboarding/lib-user-provisioning.sh`; invoca `scripts/omarchy-onboarding/install-alexsh.sh` (`--embedded`), `scripts/secrets/desbloquear-secretos.sh` (si `--unlock-secrets` o faltan `/etc/rclone/rclone.conf` o `~/.ssh/id_ed25519`, fuera de `--dry-run`) y utilidades del sistema (`pacman`, `yay`, `chezmoi`, `cargo`, `cmake`, `systemctl`, `udevadm`, etc.).
 - **Flags y opciones:**
@@ -393,21 +363,9 @@ Al revisar el código línea por línea saltan a la vista estos solapamientos ac
 
 ---
 
-### 4. `scripts/synchub/`
+### 4. synchub (fuera de este repo)
 
-#### `scripts/synchub/synchub` (~527 líneas)
-- **Qué hace:** CLI declarativa para sincronizar objetivos definidos en `/etc/synchub/targets.d/*.conf` (`boveda`, `idalia`, `tries`, `uploads-gracie`) hacia el disco externo `ALMACEN_BTRFS` (con `rsync`, snapshots Btrfs read-only y poda GFS: 12 horarios, 7 diarios, 4 semanales, 3 mensuales) y hacia Google Drive con `rclone`. Incluye escudo de carpeta vacía, bloqueo por objetivo (`flock` en `/z-drive/.sync-state/<target>.lock`) y supervisor de apagado `--poweroff`.
-- **Quién lo invoca:** `synchub@.timer` → `synchub@.service` (`/usr/local/bin/synchub sync %i` cada 30 min), regla `udev` `99-almacen-btrfs.rules` → `synchub-btrfs-attach.service` (`/usr/local/bin/synchub sync tries --local-only` al montar `ALMACEN_BTRFS`), o manual.
-- **A quién llama:** `sync-status` (desde `synchub status`, si está en `PATH`), `rsync`, `rclone`, `btrfs`, `python3` (cálculo GFS), `systemctl` y `notify-send`.
-- **Subcomandos y flags:**
-  - `status`, `--status` (también es el subcomando por defecto si se corre sin argumentos).
-  - `sync [target|--all|all]` (o pasando directamente el `<target>` como primer argumento): acepta `-n|--dry-run`, `-c|--copy`, `-l|--local-only`, `-r|--cloud-only`, `--pull`, `--force-delete`, `--poweroff|--shutdown`.
-  - `add <nombre>`: crea `/z-drive/<nombre>` (`2770 root:wheel` + ACL), despliega symlinks en `/home/*` y `/etc/skel`, escribe el `.conf` y habilita `synchub@<nombre>.timer`.
-  - `remove` / `rm <nombre>`: deshabilita el timer/servicio, retira symlinks y borra el `.conf` (conserva datos).
-  - `prune-snapshots` / `prune [prefijo]`: ejecuta poda GFS sobre `.snapshots` en `ALMACEN_BTRFS` (prefijo por defecto `tries`).
-  - `targets` / `list`: lista los `.conf` existentes.
-  - `-h`, `--help`, `help`.
-- **Variables de entorno:** No lee overrides externos para rutas (`CONF_DIR`, `STATE_DIR` y `EXCLUDE_FILE` son constantes); solo inspecciona `WAYLAND_DISPLAY` / `DISPLAY` para notificaciones.
+synchub vive en su dúo (`haku-os/aur-synchub`). Este mapa ya no documenta una copia local.
 
 ---
 
@@ -599,37 +557,24 @@ Al revisar el código línea por línea saltan a la vista estos solapamientos ac
 
 ---
 
-### 9. `scripts/android-stack/` (y carpeta embebida `pj-domina-rf-shared_dir/`)
+### 9. `scripts/android-stack/`
 
-#### `scripts/android-stack/install_full_stack.sh` (~307 líneas)
-- **Qué hace:** Instalador one-shot (debe correr como usuario estándar, nunca `root`) del stack Google/Android: instala dependencias base y JDK 21/17 + Kotlin + Gradle + `android-tools` vía `pacman`, compila paquetes AUR faltantes en `~/.cache/google_dev_stack_build` (`google-chrome`, `antigravity`, `antigravity-ide`, `android-studio-canary`, `google-cloud-cli`, más `agy`/`firebase` vía `omarchy-mise-install`/`mise`/AUR), instala el SDK Python `google-antigravity`, configura permisos compartidos sobre `/z`, `/opt/android-sdk` y `/z/android-projects` con `shared_dir`, escribe `/etc/profile.d/android.sh`, enlaza `google-chrome` y corre `nuevo-usuario.sh`.
+Las carpetas `/z`, `/opt/android-sdk` y `/z/android-projects` las crea el dúo [haku-os/aur-shared_dir](https://github.com/haku-os/aur-shared_dir). Este stack ya no lleva una copia vendorizada.
+
+#### `scripts/android-stack/install_full_stack.sh`
+- **Qué hace:** Instalador one-shot (debe correr como usuario estándar, nunca `root`) del stack Google/Android: instala dependencias base y JDK 21/17 + Kotlin + Gradle + `android-tools` vía `pacman`, compila paquetes AUR faltantes, instala el SDK Python `google-antigravity`, escribe `/etc/profile.d/android.sh`, enlaza `google-chrome` y corre `nuevo-usuario.sh`. Si faltan las carpetas compartidas, avisa que las crea el dúo.
 - **Quién lo invoca:** Manual.
-- **A quién llama:** `scripts/android-stack/pj-domina-rf-shared_dir/shared_dir` (con `sudo bash`) y `scripts/android-stack/nuevo-usuario.sh`.
+- **A quién llama:** `scripts/android-stack/nuevo-usuario.sh`.
 - **Flags / env vars:** Sin flags CLI. Usa `HOME` y `USER`; exporta `TMPDIR` hacia `$HOME/.cache/google_dev_stack_build/tmp`.
 
-#### `scripts/android-stack/nuevo-usuario.sh` (~170 líneas)
-- **Qué hace:** Aprovisiona el entorno Android/Google para el usuario actual: verifica grupos `kvm` y `wheel`, agrega `ANDROID_HOME=/opt/android-sdk`, `ANDROID_USER_HOME` y `ANDROID_PROJECTS_DIR=/z/android-projects` a `~/.bashrc` y `~/.config/fish/config.fish` (actualizando la ruta vieja `$HOME/Android/Sdk` si la encuentra), vincula `agy` y `firebase` vía `omarchy-mise-install` o `mise`, enlaza `google-chrome` en `~/.local/bin`, asegura `google-antigravity` en Python y verifica escritura en `/z`, `/opt/android-sdk` y `/z/android-projects`.
+#### `scripts/android-stack/nuevo-usuario.sh`
+- **Qué hace:** Aprovisiona el entorno Android/Google para el usuario actual: verifica grupos `kvm` y `wheel`, agrega `ANDROID_HOME=/opt/android-sdk`, `ANDROID_USER_HOME` y `ANDROID_PROJECTS_DIR=/z/android-projects` a `~/.bashrc` y `~/.config/fish/config.fish`, vincula `agy` y `firebase`, enlaza `google-chrome` y verifica escritura en las carpetas compartidas.
 - **Quién lo invoca:** `install_full_stack.sh` o manual desde cada usuario nuevo.
 - **A quién llama:** `omarchy-mise-install` / `mise`, `pip`.
-- **Flags / env vars:** Sin flags CLI. Usa `HOME`.
 
-#### `scripts/android-stack/setup_other_user.sh` (~61 líneas)
-- **Qué hace:** Versión reducida y anterior a `nuevo-usuario.sh`: solo toca `~/.bashrc` (con `ANDROID_HOME="$HOME/Android/Sdk"` en vez de `/opt/android-sdk`), vincula `agy`, `firebase`, `google-chrome` y el SDK Python `google-antigravity`.
+#### `scripts/android-stack/setup_other_user.sh`
+- **Qué hace:** Versión reducida y anterior a `nuevo-usuario.sh`: solo toca `~/.bashrc` (con `ANDROID_HOME="$HOME/Android/Sdk"`).
 - **Quién lo invoca:** Manual (ningún otro script lo llama).
-- **A quién llama:** `omarchy-mise-install` / `mise`, `pip`.
-- **Flags / env vars:** Sin flags CLI. Usa `HOME`.
-
-#### Carpeta embebida `scripts/android-stack/pj-domina-rf-shared_dir/`
-Copia completa (versionada directamente en este repo, sin `.gitmodules`) de la herramienta que genera los directorios compartidos `2770` + ACLs + monitores `inotifywait` y timers de respaldo cada 30 s:
-
-- **`shared_dir` (~62 líneas):** Punto de entrada CLI (requiere `root`). Hace `source` de `helper/common.sh` y `scripts/configure_shared_directory.sh`, normaliza rutas absolutas (default `/z`) y configura cada directorio pasado como argumento.
-  - *Invocado por:* `install_full_stack.sh` (`sudo bash .../shared_dir /z /opt/android-sdk /z/android-projects`) o manual.
-  - *Flags:* `-h` / `--help` / `-help`, `--` (fin de opciones), `[DIRECTORY ...]`.
-- **`helper/common.sh` (~106 líneas — librería `source`):** Define constantes (`DEFAULT_DIR=/z`, `SHARE_GROUP=wheel`, `FIX_SCRIPT_NAME=fix_shared_dir_perms.sh`), ayuda, validaciones de root/grupo y autoinstalación de `acl` e `inotify-tools` vía `pacman`.
-- **`scripts/configure_shared_directory.sh` (~196 líneas — librería `source`):** Motor que respalda ACLs previas en `/tmp/`, aplica `root:wheel` + `2770` + ACLs recursivas y por defecto, genera `/usr/local/bin/fix_shared_dir_perms.sh`, `/usr/local/bin/<nombre>-perms_watcher.sh`, `/etc/systemd/system/<nombre>-perms.{service,timer}`, recarga `systemd` y los habilita.
-- **`scripts/verify_shared_dir_monitoring.sh` (~161 líneas):** Prueba en vivo (requiere `root`): crea un marcador temporal `root:root 0600` en cada directorio indicado y espera a que el watcher restaure `wheel` y `g+rwx`.
-  - *Flags:* `--timeout <segundos>` (default `10`), `-h` / `--help` / `-help`, `--`, `DIRECTORY...`.
-- **Scripts auxiliares de desarrollo propios de esa carpeta embebida:** `.git-hooks/pre-commit` (164 lín., acepta `SKIP_HOOKS=1`), `.vscode/shellcheck.sh` (44 lín., acepta modo opcional como primer argumento) y la suite de pruebas `tests/{shared_dir,docker-make,git-make,changelog-automation}.sh` (285 / 176 / 77 / 37 lín., usadas desde su propio `Makefile` y `make/{git,docker,aliases}.mk`).
 
 ---
 

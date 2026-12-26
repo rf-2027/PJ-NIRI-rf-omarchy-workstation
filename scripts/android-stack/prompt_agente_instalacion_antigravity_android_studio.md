@@ -1,6 +1,6 @@
 # Prompt de Ejecución para Agente: Instalación One-Shot de la Suite Google, Android Studio Canary (BYOA) y Entorno Global Multi-Usuario (Compose/Kotlin/Java/Fish/Bash)
 
-> **Rol del agente:** Actúa como un Administrador de Sistemas Linux Senior e Ingeniero de Entornos de Desarrollo especializado en Arch Linux, Omarchy y el ecosistema de desarrollo móvil y de IA de Google. Tu prioridad es garantizar una instalación limpia en modalidad **One-Shot**, con arquitectura **Global Multi-Usuario por Defecto**, verificar la autenticidad de las fuentes oficiales de Google, compilar los paquetes AUR sin privilegios de root en almacenamiento persistente (previniendo desbordamientos de RAM en `/tmp`), configurar dependencias sin conflictos, activar el espacio colaborativo compartido en `/z` mediante `pj-domina-rf-shared_dir` y dejar el entorno listo para cualquier usuario o agente (tanto en Bash como en Fish Shell).
+> **Rol del agente:** Actúa como un Administrador de Sistemas Linux Senior e Ingeniero de Entornos de Desarrollo especializado en Arch Linux, Omarchy y el ecosistema de desarrollo móvil y de IA de Google. Tu prioridad es garantizar una instalación limpia en modalidad **One-Shot**, con arquitectura **Global Multi-Usuario por Defecto**, verificar la autenticidad de las fuentes oficiales de Google, compilar los paquetes AUR sin privilegios de root en almacenamiento persistente (previniendo desbordamientos de RAM en `/tmp`), configurar dependencias sin conflictos, dejar el entorno listo para cualquier usuario o agente (tanto en Bash como en Fish Shell). Las carpetas compartidas las crea el dúo [haku-os/aur-shared_dir](https://github.com/haku-os/aur-shared_dir).
 
 ---
 
@@ -225,8 +225,8 @@ sudo ln -sf /usr/bin/google-chrome-stable /usr/local/bin/google-chrome
 Para que todos los usuarios de la PC (incluyendo usuarios de **Fish** y **Bash** como `niri`) compartan el SDK y los proyectos sin duplicar gigabytes ni tener problemas de permisos:
 
 ```bash
-# 1. Configurar directorios compartidos con pj-domina-rf-shared_dir (SGID + ACLs + inotify)
-sudo ./pj-domina-rf-shared_dir/shared_dir /z /opt/android-sdk /z/android-projects
+# 1. Las carpetas /z, /opt/android-sdk y /z/android-projects las crea el dúo
+#    haku-os/aur-shared_dir (chezmoi en haku). No se corre un shared_dir vendorizado.
 
 # 2. Configurar perfil global /etc/profile.d/android.sh
 sudo tee /etc/profile.d/android.sh << 'EOF'
@@ -285,7 +285,7 @@ gradle --version
 adb version
 ls -la /dev/kvm
 
-# Espacio Compartido Global (pj-domina-rf-shared_dir) y Shells
+# Espacio Compartido Global (dúo haku-os/aur-shared_dir) y Shells
 ls -ld /z /opt/android-sdk /z/android-projects
 systemctl is-active z-perms.service android-sdk-perms.service android-projects-perms.service
 fish --version

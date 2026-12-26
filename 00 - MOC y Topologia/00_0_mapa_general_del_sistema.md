@@ -55,7 +55,6 @@ flowchart TD
         ZPOOL["02.1 Pool Compartido /z (ACLs & Git)"]
         ZMEDIA["02.2 Wallpapers & Medios Compartidos"]
         ZDRIVE["02.3 Espacio Colaborativo /z-drive & Cloud"]
-        SYNCHUB["02.4 Suite Declarativa synchub & Udev"]
     end
 
     subgraph Capa3["03 - Toolchain Global & Workstation"]
@@ -90,7 +89,6 @@ flowchart TD
         VIDEO["07.3 Videos Showcase"]
         SYSASSETS["07.4 Archivos de Sistema (assets/system)"]
         CLIS["07.5 Catálogo y Manual de Herramientas CLI"]
-        DUOREPOS["07.6 Estándar Dúo Repositorios & Árbol de Decisión"]
         SCRIPTSMAP["07_7 Mapa de Scripts del Repositorio"]
     end
 
@@ -139,7 +137,6 @@ A continuación se presentan los módulos centrales de cada capa. Puedes acceder
 Las decisiones estructurales y directrices vinculantes del sistema se formalizan en registros de arquitectura (ADR):
 
 - [[docs/adr/0001-una-sola-puerta-y-meta-workspace|ADR 0001: Una Sola Puerta a la Raíz y Meta-Workspace /z/pj-omarchy]]
-- [[docs/adr/0002-arbol-de-decision-y-estandar-duo-repositorios|ADR 0002: Árbol de Decisión y Estándar de Dúo de Repositorios (Arquetipo A git-setup vs. Arquetipo B shared_dir)]]
 - [[docs/adr/0003-chezmoi-unificacion-dotfiles-y-paquetes|ADR 0003: Unificación de Dotfiles y Manifiesto de Paquetes en Chezmoi SSoT (rf-dotfiles)]]
 - [[docs/adr/0004-provision-zero-skel-regeneracion-uid-y-shell-unico|ADR 0004: Provisión Zero-/etc/skel, Regeneración Segura Preservando UID/GID y Shell Único]]
 

@@ -80,7 +80,7 @@ Si abres este repositorio en **Google Antigravity (`agy`)** o **Cursor**, puedes
 - **Para ejecutar el onboarding inicial de la máquina (Modo PADRE):**
   > *"Lee `AGENTS.md` y la nota `01.9`. Ejecuta el onboarding en Modo PADRE con `sudo ./scripts/omarchy-onboarding/onboard-machine.sh --padre` y verifica que quede con 0 cambios pendientes."*
 - **Para desplegar o auditar todas las capas de la estación de trabajo (Capas 01 a 07):**
-  > *"Lee `AGENTS.md` y `00 - MOC y Topologia/00_0_mapa_general_del_sistema.md`. Audita qué capas de la estación de trabajo faltan por aplicar en esta máquina (usuarios, `/z/nvims`, toolchain, Clavis, Nyxuri, synchub) y aplícalas de forma idempotente."*
+  > *"Lee `AGENTS.md` y `00 - MOC y Topologia/00_0_mapa_general_del_sistema.md`. Audita qué capas de la estación de trabajo faltan por aplicar en esta máquina (usuarios, `/z/nvims`, toolchain, Clavis, Nyxuri) y aplícalas de forma idempotente."*
 - **Para auditar y sincronizar todos tus forks contra upstream:**
   > *"Ejecuta `./scripts/forkhub/forkhub upstream` y `./scripts/forkhub/forkhub sync-upstream --all` para verificar que toda mi flota de forks esté al día contra upstream."*
 
@@ -131,8 +131,7 @@ PJ-NIRI-rf-omarchy-workstation/
 ├── 02 - Almacenamiento Compartido/
 │   ├── 02.1 - Directorio Compartido (z) y Permisos ACL.md
 │   ├── 02.2 - Repositorio de Wallpapers y Medios (z).md
-│   ├── 02.3 - Espacio Colaborativo z-drive y Sincronizacion Cloud.md
-│   └── 02.4 - Suite Declarativa synchub y Automatizacion Udev.md
+│   └── 02.3 - Espacio Colaborativo z-drive y Sincronizacion Cloud.md
 ├── 03 - Toolchain Global y Estacion de Trabajo/
 │   ├── 03.1 - Paquetes Globales y Navegadores Web.md
 │   ├── 03.2 - Toolchain de Desarrollo (C, Rust, Node, Python).md
@@ -161,7 +160,6 @@ PJ-NIRI-rf-omarchy-workstation/
 │   ├── 07.3 - Guia de Video Showcase y Recursos Audiovisuales.md
 │   ├── 07.4 - Archivos de Sistema de Referencia (assets-system).md
 │   ├── 07.5 - Catalogo y Manual de Herramientas CLI del Playbook.md
-│   ├── 07.6 - Estandar de Duo Repositorios y Arbol de Decision (git-setup vs shared_dir).md
 │   └── 07_7_mapa_de_scripts_del_repositorio.md
 ├── docs/adr/                                          # Registros de Decisiones de Arquitectura (ADR 0001–0004)
 ├── scripts/

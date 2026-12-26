@@ -39,8 +39,12 @@ endif
 	@[[ -d /z/rf-dotfiles/.git ]] && printf "  $(GREEN)[✓] Repositorio central /z/rf-dotfiles: ACTIVO (%s)$(NC)\n" "$$(git -C /z/rf-dotfiles branch --show-current)" || printf "  $(RED)[✗] /z/rf-dotfiles no existe o no es repositorio git$(NC)\n"
 	@[[ -f /z/rf-dotfiles/.chezmoidata/packages.json ]] && printf "  $(GREEN)[✓] Manifiesto SSoT de paquetes: PRESENTE (%s paquetes oficiales)$(NC)\n" "$$(jq '.packages.official | length' /z/rf-dotfiles/.chezmoidata/packages.json)" || printf "  $(RED)[✗] Manifiesto .chezmoidata/packages.json no encontrado$(NC)\n"
 	@command -v chezmoi >/dev/null && printf "  $(GREEN)[✓] Chezmoi CLI: Instalado (%s)$(NC)\n" "$$(chezmoi --version | head -n1)" || printf "  $(RED)[✗] chezmoi CLI no encontrado$(NC)\n"
-	$(call doctor_step,7,Verificando Timers del Sistema)
-	@systemctl list-timers --no-pager | grep -E "forkhub|sync|niri|z-perms|android" || true
+	$(call doctor_step,7,Verificando dúo de carpetas y timers del sistema)
+	@pacman -Q shared_dir >/dev/null 2>&1 && printf "  $(GREEN)[✓] Paquete shared_dir: %s$(NC)\n" "$$(pacman -Q shared_dir)" || printf "  $(YELLOW)[!] Paquete shared_dir (haku-os/aur-shared_dir-arch) no instalado$(NC)\n"
+	@test -x /usr/bin/shared_dir && printf "  $(GREEN)[✓] /usr/bin/shared_dir presente$(NC)\n" || printf "  $(YELLOW)[!] falta /usr/bin/shared_dir del dúo$(NC)\n"
+	@test -x /usr/bin/fix_shared_dir_perms.sh && printf "  $(GREEN)[✓] /usr/bin/fix_shared_dir_perms.sh (dúo)$(NC)\n" || printf "  $(YELLOW)[!] falta el script de reparación del dúo$(NC)\n"
+	@systemctl is-enabled --quiet z-perms.timer 2>/dev/null && printf "  $(GREEN)[✓] z-perms.timer habilitado (dúo)$(NC)\n" || printf "  $(YELLOW)[!] z-perms.timer no habilitado$(NC)\n"
+	@systemctl list-timers --no-pager | grep -E "forkhub|sync|niri|z-perms|zt-perms|z-drive-perms|z-home-repos-perms|android-sdk-perms|android-projects-perms" || true
 ifndef EMBEDDED
 	@printf "\n$(YELLOW)📋 Quick Actions:$(NC)\n"
 	@printf "  $(DIM)make audit$(NC)     Simular convergencia sin cambios (--dry-run)\n"
