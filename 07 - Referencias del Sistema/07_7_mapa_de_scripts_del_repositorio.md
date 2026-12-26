@@ -359,57 +359,9 @@ synchub vive en su dúo (`haku-os/aur-synchub`). Este mapa ya no documenta una c
 ### 5. `scripts/sync-stack/`
 
 #### `scripts/sync-stack/instalar.sh` (~172 líneas)
-- **Qué hace:** Despliega manualmente la suite de `/z-drive`: instala dependencias faltantes (`rsync`, `rclone`, `inotify-tools`, `fuse3`), habilita `user_allow_other` en `/etc/fuse.conf`, configura `ROLE` en `/etc/rclone/sync-{idalia,uploads-gracie}.conf`, copia 10 ejecutables a `/usr/local/bin/` (ver nota: no incluye `sync-vaughan`), instala `exclusiones-sync.txt` y los módulos QML en `/home/*` y `/etc/skel`, realiza siembra inicial si las carpetas locales están vacías y habilita unidades `systemd` + symlink `~/Cloud`.
-- **Quién lo invoca:** Manual con `sudo`.
-- **A quién llama:** `/usr/local/bin/sync-idalia --replica`, `/usr/local/bin/sync-uploads-gracie --replica` y `/usr/local/bin/sync-tries --pull` cuando detecta carpetas locales vacías.
-- **Flags / env vars:** `--master` (default), `--replica` / `--hija`, `-h` / `--help`. Sin variables de entorno configurables.
-
-#### `scripts/sync-stack/sync-all` (~187 líneas)
-- **Qué hace:** Orquestador global de `/z-drive` que dispara en secuencia `sync-tries`, `sync-vaughan`, `sync-idalia` y `sync-uploads-gracie`. Si alguna carpeta local está vacía (o se pide `--replica`), cambia automáticamente a modo descarga (`--pull` / `--replica`) para sembrar sin riesgo. Con `--poweroff` espera 30 segundos y ejecuta `systemctl poweroff` solo si los 4 terminaron con 0 errores.
-- **Quién lo invoca:** `make sync` (`sudo sync-all`), `make sync-replica` (`sudo sync-all --replica`), módulos QML (`sync-hub.qml` / `sync-tries.qml`) o manual.
-- **A quién llama:** `sync-tries`, `sync-vaughan`, `sync-idalia`, `sync-uploads-gracie` (vía `PATH`).
-- **Flags / env vars:** `-n` / `--dry-run`, `--replica` / `--bootstrap` / `-r`, `--poweroff` / `--shutdown`, `-h` / `--help`. Usa `WAYLAND_DISPLAY` / `DISPLAY` para notificaciones.
-
-#### `scripts/sync-stack/sync-tries` (~532 líneas)
-- **Qué hace:** Sincroniza `/z-drive/tries` (y `/z-drive/boveda` hacia `gdrive_boveda:`) aplicando 3 capas: (0) `git pull --rebase --autostash` en cada repo Git bajo `tries`, (1) `rsync` hacia `ALMACEN_BTRFS/gracie` con snapshots Btrfs CoW (`gracie_<stamp>`), y (2) `rclone sync/copy` hacia `gdrive:gracie` usando `/etc/rclone/exclusiones-sync.txt`. Incluye bloqueo `flock`, escudo de carpeta vacía (entra en `[REPOSO]` si no hay TTY) y auditoría previa de borrados en `/z-drive/.sync-state/sync-tries-deletions.log`.
-- **Quién lo invoca:** `sync-tries.timer` → `sync-tries.service` (cada 30 min), `sync-tries-watcher` (tras 5 min de inactividad), `sync-all`, `instalar.sh` o manual.
-- **A quién llama:** `sync-status` (en el subcomando `status`), `git`, `rsync`, `btrfs`, `rclone`, `notify-send`.
-- **Subcomandos y flags:** `status` / `--status`, `deletions` / `--deletions` / `--show-deletions`, `pull` / `--pull`, `-n` / `--dry-run`, `-c` / `--copy`, `-l` / `--local-only`, `-r` / `--cloud-only`, `--all` (desactiva exclusiones), `--force-delete`, `-h` / `--help`.
-- **Variables de entorno:** `RCLONE_CONFIG` (default `/etc/rclone/rclone.conf`), `Z_DRIVE_TRIES` (`/z-drive/tries`), `Z_DRIVE_BOVEDA` (`/z-drive/boveda`), `SUDO_USER`, `WAYLAND_DISPLAY` / `DISPLAY`.
-
-#### `scripts/sync-stack/sync-tries-watcher` (~48 líneas)
-- **Qué hace:** Demonio continuo basado en `inotifywait` sobre `/z-drive/tries` (ignorando `.git/`, `node_modules/`, `.venv/`, `target/`, `.cache/`, `.sync-state/`, etc.). Al detectar un evento inicia un temporizador de inactividad (*debounce*) de 300 segundos y, cuando se cumplen 5 minutos sin cambios nuevos, dispara `sync-tries`.
-- **Quién lo invoca:** `sync-tries-watcher.service` (`Type=simple`, `Restart=on-failure`) o manual.
-- **A quién llama:** `sync-tries`.
-- **Flags / env vars:** Sin flags ni variables de entorno (constantes `WATCH_DIR=/z-drive/tries`, `DEBOUNCE_SECS=300`).
-
-#### `scripts/sync-stack/sync-vaughan` (~252 líneas)
-- **Qué hace:** Sincroniza `/z-drive/vaughan` tratando a `gdrive:vaughan` como SSoT: primero sube adiciones con `rclone copy` (sin borrar nunca en nube), luego reconcilia la réplica local con `rclone sync gdrive:vaughan -> /z-drive/vaughan`, y por último actualiza `ALMACEN_BTRFS/vaughan` con `rsync` y snapshot Btrfs `vaughan_<stamp>`. En modo `pull` restaura primero desde Btrfs (velocidad SSD) y luego descarga el delta de Google Drive.
-- **Quién lo invoca:** `sync-vaughan.timer` → `sync-vaughan.service` (cada 30 min), `sync-all` o manual.
-- **A quién llama:** `sync-status` (en `status`), `rsync`, `rclone`, `btrfs`, `notify-send`.
-- **Subcomandos y flags:** `status` / `--status`, `pull` / `--pull` / `--replica` / `replica`, `-n` / `--dry-run`, `-l` / `--local-only`, `-r` / `--cloud-only`, `-h` / `--help`.
-- **Variables de entorno:** `RCLONE_CONFIG` (`/etc/rclone/rclone.conf`), `Z_DRIVE_VAUGHAN` (`/z-drive/vaughan`), `WAYLAND_DISPLAY` / `DISPLAY`.
-
-#### `scripts/sync-stack/sync-idalia` (~188 líneas)
-- **Qué hace:** Sincroniza `/z-drive/idalia` con `gdrive:Idalia` según el rol configurado en `/etc/rclone/sync-idalia.conf` (o `~/.config/sync-idalia/config`): en **master** sube local → nube protegido por escudo de carpeta vacía; en **replica** restaura desde `ALMACEN_BTRFS/idalia` si está montado, descarga delta desde Drive y replica de vuelta a Btrfs.
-- **Quién lo invoca:** `sync-idalia.timer` → `sync-idalia.service` (cada 30 min), `sync-all`, `instalar.sh` o manual.
-- **A quién llama:** `sync-status` (en `status`), `rclone`, `rsync`, `notify-send`.
-- **Subcomandos y flags:** `--master`, `--replica` / `--hija`, `-n` / `--dry-run`, `--force-delete`, `status` / `--status`, `-h` / `--help`.
-- **Variables de entorno:** `RCLONE_CONFIG` (`/etc/rclone/rclone.conf`), `Z_DRIVE_IDALIA` (`/z-drive/idalia`), `WAYLAND_DISPLAY` / `DISPLAY`.
-
-#### `scripts/sync-stack/sync-uploads-gracie` (~156 líneas)
-- **Qué hace:** Sincroniza `/z-drive/uploads-gracie` con `gdrive:Uploads-Gracie` según rol `master` o `replica` leído de `/etc/rclone/sync-uploads-gracie.conf` (o `~/.config/sync-uploads-gracie/config`). Incluye `flock` y escudo de carpeta vacía.
-  - *Nota del código actual:* en la línea 118 evalúa `[[ "$FORCE_DELETE" == false ]]`, pero la variable `FORCE_DELETE` no está inicializada ni tiene flag CLI en este script (al correr sin `set -u`, evalúa como vacía y no dispara el escudo en modo `master`).
-- **Quién lo invoca:** `sync-uploads-gracie.timer` → `sync-uploads-gracie.service` (cada 30 min), `sync-all`, `instalar.sh` o manual.
-- **A quién llama:** `sync-status` (en `status`), `rclone`, `notify-send`.
-- **Subcomandos y flags:** `--master`, `--replica` / `--hija`, `-n` / `--dry-run`, `status` / `--status`, `-h` / `--help`.
-- **Variables de entorno:** `RCLONE_CONFIG` (`/etc/rclone/rclone.conf`), `Z_DRIVE_UPLOADS` (`/z-drive/uploads-gracie`), `WAYLAND_DISPLAY` / `DISPLAY`.
-
-#### `scripts/sync-stack/sync-status` (~250 líneas)
-- **Qué hace:** Imprime un tablero unificado en terminal con estado del entorno (`/z-drive`, rol de Idalia, remotos `gdrive:` y `gdrive_boveda:`, montaje FUSE `/z-drive/cloud`, disco externo Btrfs), tabla Unicode formateada con Python para las 4 carpetas (`tries`, `vaughan`, `idalia`, `uploads-gracie`), estado de 6 unidades `systemd` y última línea de cada log en `/z-drive/.sync-state/`.
-- **Quién lo invoca:** `make sync-status` (`sudo sync-status`), `synchub status`, `sync-{tries,vaughan,idalia,uploads-gracie} status`, widgets QML (`sync-hub.qml` / `sync-tries.qml`) o manual.
-- **A quién llama:** `pgrep`, `rclone`, `systemctl`, `findmnt`, `python3`; lee `/etc/rclone/sync-{idalia,uploads-gracie}.conf` y `/z-drive/.sync-state/*.log`.
-- **Flags / env vars:** Sin flags CLI. Respeta `RCLONE_CONFIG` (`/etc/rclone/rclone.conf`).
+#### `scripts/sync-stack/` (retirado)
+- Los scripts de sincronización (`instalar.sh`, `sync-all`, `sync-tries`, `sync-tries-watcher`, `sync-vaughan`, `sync-idalia`, `sync-uploads-gracie`, `sync-status`, `upload-moved-gdrive`) fueron retirados en el slice 2 y reemplazados por **`synchub`** (`haku-os/aur-synchub`).
+- En este repositorio solo permanecen los 3 archivos del widget de barra de Quickshell (`sync-hub-bar`, `sync-hub.qml`, `sync-tries.qml`).
 
 #### `scripts/sync-stack/sync-hub-bar` (~148 líneas)
 - **Qué hace:** Emite un JSON en stdout (`text`, `class`, `tooltip`, `syncing_count`, `total_count`, `items`) que alimenta el widget de barra de Quickshell (`sync-hub.qml` / `sync-tries.qml`) monitoreando procesos activos y últimos logs de `tries`, `idalia` y `uploads-gracie` (no incluye `vaughan`).
@@ -583,9 +535,6 @@ Las carpetas `/z`, `/opt/android-sdk` y `/z/android-projects` las crea el dúo [
 | `make forks` | `make/forks.mk` | `forkhub status` |
 | `make forks-audit` | `make/forks.mk` | `./scripts/forkhub/auditar-forks.sh` *(archivo ausente hoy)* |
 | `make forks-sync` | `make/forks.mk` | `forkhub sync` *(subcomando inexistente hoy; usar `sync-upstream` o `update`)* |
-| `make sync` | `make/sync.mk` | `sudo sync-all` |
-| `make sync-replica` | `make/sync.mk` | `sudo sync-all --replica` |
-| `make sync-status` | `make/sync.mk` | `sudo sync-status` |
 | `make sandbox-status` / `sandbox-reset` | `make/sandbox.mk` | `sudo sandbox-btrfs-manager.sh status` / `reset` |
 | `make vault-validate` | `make/quality.mk` | `python3 scripts/validate_vault.py` |
 | `make lint` | `make/quality.mk` | `shellcheck -S error -x` sobre `scripts/**/*.sh` |
