@@ -223,8 +223,9 @@ done
 log() {
     local msg="[$(date '+%Y-%m-%d %H:%M:%S')] $*"
     echo "$msg"
-    mkdir -p "$(dirname "$LOG_FILE")"
-    echo "$msg" >> "$LOG_FILE"
+    if [[ -d "$(dirname "$LOG_FILE")" ]]; then
+        echo "$msg" >> "$LOG_FILE"
+    fi
 }
 
 notify() {
@@ -397,18 +398,19 @@ if [[ "$MODE" == "sync" && "$FORCE_DELETE" == false ]]; then
     fi
 
     if [[ $PENDING_DELETIONS -gt 0 ]]; then
-        mkdir -p "$(dirname "$DELETIONS_LOG")"
-        {
-            echo "# =============================================================================="
-            echo "# REGISTRO DE ARCHIVOS PENDIENTES DE BORRADO - sync-tries"
-            echo "# Fecha: $(date '+%Y-%m-%d %H:%M:%S')"
-            echo "# Total archivos pendientes: ${PENDING_DELETIONS} (Archivos en origen: ${TOTAL_LOCAL_FILES})"
-            echo "# Directorio origen: ${SOURCE}"
-            echo "# Para autorizar este borrado ejecuta: sync-tries --force-delete"
-            echo "# =============================================================================="
-            echo ""
-            cat "$TMP_DEL_LIST"
-        } > "$DELETIONS_LOG"
+        if [[ -d "$(dirname "$DELETIONS_LOG")" ]]; then
+            {
+                echo "# =============================================================================="
+                echo "# REGISTRO DE ARCHIVOS PENDIENTES DE BORRADO - sync-tries"
+                echo "# Fecha: $(date '+%Y-%m-%d %H:%M:%S')"
+                echo "# Total archivos pendientes: ${PENDING_DELETIONS} (Archivos en origen: ${TOTAL_LOCAL_FILES})"
+                echo "# Directorio origen: ${SOURCE}"
+                echo "# Para autorizar este borrado ejecuta: sync-tries --force-delete"
+                echo "# =============================================================================="
+                echo ""
+                cat "$TMP_DEL_LIST"
+            } > "$DELETIONS_LOG"
+        fi
 
         log "Verificación de borrado: $PENDING_DELETIONS archivo(s) detectados para remoción (modo desarrollo sin bloqueo artificial)."
     fi
