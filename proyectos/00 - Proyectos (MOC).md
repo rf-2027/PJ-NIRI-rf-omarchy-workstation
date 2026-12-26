@@ -25,4 +25,4 @@ Esta sección agrupa los proyectos multi-sesión que evolucionan herramientas o 
 
 | Proyecto | Estado | Repositorios Objetivo | Descripción |
 |---|---|---|---|
-| [[proyectos/forkhub\|forkhub]] | 🟡 En diseño (Fase 0) | `PJ-CLAVIS-rf-forkhub` + `PJ-CLAVIS-rf-forkhub-arch` | Extracción de `forkhub` fuera del vault como paquete `pacman` SSoT + orquestador de forks, `ravn-git-bare-clone`, `try-clone` y `audit`. |
+| `forkhub` | ✅ Migrado | `haku-os/aur-forkhub` + `haku-os/aur-forkhub-arch` | Extraído fuera del vault como paquete `pacman` SSoT; documentación consolidada en `haku` (`vault/notes/Forkhub y vaults.md`). |
