@@ -56,7 +56,6 @@ SUDOERS_D="${SUDOERS_D:-/etc/sudoers.d}"
 FORKHUB_SYS_DIR="${FORKHUB_CONF_DIR:-/etc/forkhub/repos.d}"
 FORKHUB_BIN="${ONBOARD_SCRIPT_DIR}/../forkhub/forkhub"
 FORKHUB_REPO_CONFS="${ONBOARD_SCRIPT_DIR}/../forkhub/repos.d"
-SECRETS_UNLOCK_BIN="${ONBOARD_SCRIPT_DIR}/../secrets/desbloquear-secretos.sh"
 SKIP_FORK_SYNC="${SKIP_FORK_SYNC:-false}"
 
 ROLE=""
@@ -478,7 +477,7 @@ done
 # `makepkg -si` no pida contraseña. Luego se lanza git-setup para garantizar
 # GitHub CLI autenticado en la sesión de instalación.
 ensure_bootstrap_tool() {
-  local name="$1" pkg="$2" url="$3" bin_check="$4"
+  local name="$1" url="$3" bin_check="$4"
   if command -v "$bin_check" >/dev/null 2>&1; then
     log_ok "[✓] ya ${name} está instalado (${bin_check})."
     return 0
@@ -493,7 +492,8 @@ ensure_bootstrap_tool() {
   pacman -S --needed --noconfirm git base-devel >/dev/null 2>&1 || true
 
   local bootstrap_dir="${USER_HOME}/.cache/omarchy-bootstrap"
-  local repo_dir="${bootstrap_dir}/$(basename "$url" .git)"
+  local repo_dir
+  repo_dir="${bootstrap_dir}/$(basename "$url" .git)"
   mkdir -p "$bootstrap_dir"
   chown "$INVOKING_USER":"$INVOKING_USER" "$bootstrap_dir" 2>/dev/null || true
 
