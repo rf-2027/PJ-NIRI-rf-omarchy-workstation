@@ -848,11 +848,23 @@ if [[ "$ROLE" == "padre" ]]; then
   # 2.1 Justificación canónica de omarchy update
   log_info "PADRE no corre 'omarchy update': el par -dev viene de $DEV_DIR vía 'omarchy dev link' y un update desatendido pisaría el código en vivo; actualizá a mano con 'omarchy update' cuando el árbol esté limpio."
 
-  # 2.2 Meta-workspace: solo el dúo de carpetas clona. El contenido que ya existe se queda.
+  # 2.2 Despliegue del meta-workspace en $WORKSPACE_DIR (NUNCA en $HOME).
+  # No se crea /z: si falta, el dúo de carpetas lo tiene que haber creado.
   log_info "Verificando meta-workspace de la flota en $WORKSPACE_DIR..."
   is_fresh_clone=false
   if [[ ! -d "$WORKSPACE_DIR/.git" ]]; then
-    log_warn "[!] falta $WORKSPACE_DIR; el dúo de carpetas clona pj-omarchy. No se clona ni se crea /z desde aquí."
+    if [[ ! -d "$ZROOT" ]]; then
+      log_warn "[!] falta $ZROOT; el dúo de carpetas lo crea. No se clona pj-omarchy ni se crea /z desde aquí."
+    else
+      is_fresh_clone=true
+      log_change "[CAMBIO] Clonando meta-repositorio pj-omarchy en $WORKSPACE_DIR..."
+      CHANGES=$((CHANGES + 1))
+      if [[ $EUID -eq 0 && -n "${SUDO_USER:-}" ]]; then
+        run sudo -u "$SUDO_USER" git clone "$META_REPO_URL" "$WORKSPACE_DIR"
+      else
+        run git clone "$META_REPO_URL" "$WORKSPACE_DIR"
+      fi
+    fi
   else
     log_ok "[✓] ya el meta-workspace $WORKSPACE_DIR existe (se conserva sin pull para proteger cambios locales)."
   fi
