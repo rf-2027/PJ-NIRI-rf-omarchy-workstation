@@ -35,8 +35,8 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 SYS_ASSETS="${REPO_ROOT}/assets/system"
 TITLEBARS_PKGBUILD_DIR="${SCRIPT_DIR}/pkgbuilds/omarchy-hyprland-titlebars-git"
 
-# shellcheck source=lib-user-provisioning.sh
-source "${SCRIPT_DIR}/lib-user-provisioning.sh"
+# shellcheck source=/usr/lib/workstation-converge/user-provisioning.sh
+source "/usr/lib/workstation-converge/user-provisioning.sh"
 
 # sudo conserva el cwd del invocador: si el vault vive bajo un $HOME 0700,
 # los comandos ejecutados como usuario destino (git, mise…) fallan al

@@ -37,8 +37,8 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 SYS_ASSETS="${REPO_ROOT}/assets/system"
 BUILD_DIR="${BUILD_DIR:-/opt/src}"
 
-# shellcheck source=lib-user-provisioning.sh
-source "${SCRIPT_DIR}/lib-user-provisioning.sh"
+# shellcheck source=/usr/lib/workstation-converge/user-provisioning.sh
+source "/usr/lib/workstation-converge/user-provisioning.sh"
 
 # Parámetros del build de Clavis (los defaults preservan el comportamiento histórico)
 QUICKSHELL_BRANCH="personal"

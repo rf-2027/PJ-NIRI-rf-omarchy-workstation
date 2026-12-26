@@ -21,8 +21,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# shellcheck source=lib-user-provisioning.sh
-source "${SCRIPT_DIR}/lib-user-provisioning.sh"
+# shellcheck source=/usr/lib/workstation-converge/user-provisioning.sh
+source "/usr/lib/workstation-converge/user-provisioning.sh"
 
 CONVERGE_BIN="${UP_CONVERGE_SCRIPT:-${SCRIPT_DIR}/converge-workstation.sh}"
 ALEXSH_BIN="${UP_ALEXSH_SCRIPT:-${SCRIPT_DIR}/install-alexsh.sh}"

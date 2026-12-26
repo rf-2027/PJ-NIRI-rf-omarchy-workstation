@@ -28,7 +28,7 @@ install-haku: ## [Instalación] Instalación integral para el usuario niri-haku 
 	$(EXEC) sudo ./scripts/omarchy-onboarding/onboard-machine.sh --padre --full --only-user niri-haku
 
 converge: ## [Instalación] Aplica convergencia directa de capas 01-07 (Rápido / Idempotente)
-	$(EXEC) sudo ./scripts/omarchy-onboarding/converge-workstation.sh
+	$(EXEC) sudo workstation-converge
 
 regen-user: ## [Instalación] Regenera en limpio el $HOME de USER=<u> sin /etc/skel (FORCE=1, DRY_RUN=1)
 	@if [ -z "$(REGEN_TARGET_USER)" ]; then \
@@ -49,7 +49,7 @@ else
 endif
 
 audit: ## [Instalación] Simula y audita todas las capas sin modificar nada (--dry-run)
-	$(EXEC) sudo ./scripts/omarchy-onboarding/converge-workstation.sh --dry-run
+	$(EXEC) sudo workstation-converge --dry-run
 
 test-idempotence: ## [Instalación] Valida inocuidad e idempotencia estricta en el sistema
 	$(EXEC) sudo ./scripts/omarchy-onboarding/ci-idempotencia.sh

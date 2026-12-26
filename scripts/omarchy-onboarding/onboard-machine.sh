@@ -1210,15 +1210,19 @@ fi
 log_ok "Onboarding completado exitosamente en Modo: ${ROLE^^}."
 echo "=========================================================================="
 
-if [[ "$FULL_CONVERGENCE" == true && -x "${ONBOARD_SCRIPT_DIR}/converge-workstation.sh" ]]; then
+if [[ "$FULL_CONVERGENCE" == true ]]; then
   echo ""
+  if ! command -v workstation-converge >/dev/null 2>&1; then
+    log_err "workstation-converge no está instalado en PATH (paquete workstation-converge)."
+    exit 1
+  fi
   if [[ -n "$ONLY_USER" ]]; then
     log_info "=== Ejecutando Convergencia Integral de Capas 01-07 (--full --only-user ${ONLY_USER}) ==="
   else
     log_info "=== Ejecutando Convergencia Integral de Capas 01-07 (--full) ==="
   fi
-  conv_args=()
+  conv_args=(--admin-user "$INVOKING_USER")
   [[ "$DRY_RUN" == true ]] && conv_args+=(--dry-run)
   [[ -n "$ONLY_USER" ]] && conv_args+=(--only-user "$ONLY_USER")
-  bash "${ONBOARD_SCRIPT_DIR}/converge-workstation.sh" "${conv_args[@]}"
+  workstation-converge "${conv_args[@]}"
 fi
