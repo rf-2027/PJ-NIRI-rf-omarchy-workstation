@@ -326,14 +326,13 @@ for sin_keys in "$HOME_ROOT/nyxuri" "$HOME_ROOT/rollo" "$SKEL_DIR"; do
     fi
 done
 
-echo "[2] Secretos existentes (Rclone, SSH, GitHub CLI, Honcho) siguen aprovisionándose igual"
+echo "[2] Secretos existentes (SSH, GitHub CLI, Honcho) siguen aprovisionándose igual; enlace Rclone delegado a chezmoi en haku"
 for target in "$HOME_ROOT/niri" "$HOME_ROOT/niri-classic" "$HOME_ROOT/nyxuri" "$HOME_ROOT/rollo" "$SKEL_DIR"; do
     name="$(basename "$target")"
-    if [[ -L "$target/.config/rclone/rclone.conf" ]] \
-        && [[ "$(readlink "$target/.config/rclone/rclone.conf")" == "/etc/rclone/rclone.conf" ]]; then
-        ok "$name: enlace Rclone apunta a /etc/rclone/rclone.conf"
+    if [[ ! -e "$target/.config/rclone/rclone.conf" && ! -L "$target/.config/rclone/rclone.conf" ]]; then
+        ok "$name: no crea enlace Rclone (delegado a chezmoi en haku)"
     else
-        fallo "$name: enlace Rclone no apunta a /etc/rclone/rclone.conf"
+        fallo "$name: desbloquear-secretos.sh todavía creó enlace Rclone"
     fi
     if cmp -s "$SRC/.ssh/id_ed25519" "$target/.ssh/id_ed25519" \
         && [[ "$(stat -c '%a' "$target/.ssh/id_ed25519")" == "600" ]]; then
