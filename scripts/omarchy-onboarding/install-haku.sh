@@ -43,11 +43,8 @@ if [[ ! -d "$QUICKSHELL_SRC" ]]; then
     echo "[DRY-RUN] Prepararía ${QUICKSHELL_SRC} (${QUICKSHELL_BRANCH}) desde ${BUILD_DIR}/quickshell"
   else
     if [[ ! -d "$BUILD_DIR" ]]; then
-      if [[ $EUID -eq 0 ]]; then
-        install -d -o "$INVOKING_USER" -g wheel -m 2770 "$BUILD_DIR"
-      else
-        mkdir -p "$BUILD_DIR"
-      fi
+      echo "ERROR: falta ${BUILD_DIR}; lo crea el dúo de carpetas (haku-os/aur-shared_dir)." >&2
+      exit 1
     fi
     if [[ -d "${BUILD_DIR}/quickshell/.git" ]]; then
       sudo -u "$INVOKING_USER" -H git -C "${BUILD_DIR}/quickshell" fetch origin "$QUICKSHELL_BRANCH"

@@ -107,21 +107,17 @@ if [[ -n "$EXPORT_STAGING" ]]; then
     exit 0
 fi
 
-# 2. Desplegar Rclone Global (/etc/rclone/rclone.conf)
-echo "[2/6] Configurando Rclone multi-usuario (/etc/rclone/rclone.conf)..."
+# 2. Desplegar credenciales de Rclone Global (/etc/rclone/rclone.conf)
+# El directorio /etc/rclone, las variables RCLONE_CONFIG y los enlaces del home/skel
+# los instalan haku-os/aur-synchub-arch y chezmoi en haku.
+echo "[2/6] Configurando credenciales Rclone multi-usuario (/etc/rclone/rclone.conf)..."
 if [[ -f "$TMP_DIR/rclone/rclone.conf" ]]; then
-    sudo mkdir -p /etc/rclone
-    sudo cp "$TMP_DIR/rclone/rclone.conf" /etc/rclone/rclone.conf
-    sudo chown root:wheel /etc/rclone/rclone.conf
-    sudo chmod 0660 /etc/rclone/rclone.conf
-
-    # Variables de entorno globales
-    sudo mkdir -p /etc/environment.d /etc/profile.d /etc/fish/conf.d
-    sudo bash -c 'echo "RCLONE_CONFIG=/etc/rclone/rclone.conf" > /etc/environment.d/20-rclone.conf'
-    sudo bash -c 'echo "export RCLONE_CONFIG=/etc/rclone/rclone.conf" > /etc/profile.d/20-rclone.sh'
-    sudo bash -c 'echo "set -gx RCLONE_CONFIG /etc/rclone/rclone.conf" > /etc/fish/conf.d/rclone.fish'
-    sudo chmod 644 /etc/environment.d/20-rclone.conf /etc/profile.d/20-rclone.sh /etc/fish/conf.d/rclone.fish
-    echo "   [✓] /etc/rclone/rclone.conf desplegado (0660 root:wheel)."
+    if [[ -d /etc/rclone ]]; then
+        sudo install -m 0660 -o root -g wheel "$TMP_DIR/rclone/rclone.conf" /etc/rclone/rclone.conf
+        echo "   [✓] /etc/rclone/rclone.conf actualizado (0660 root:wheel)."
+    else
+        echo "   [!] Falta /etc/rclone; instalá haku-os/aur-synchub-arch antes de desplegar rclone.conf." >&2
+    fi
 fi
 
 # 3. Desplegar SSH, GitHub CLI y Honcho a los usuarios gestionados y /etc/skel
@@ -136,9 +132,7 @@ for target in "${USERS[@]}"; do
     [[ ! -d "$target" ]] && continue
     user_name="$(basename "$target")"
 
-    # A. Enlace a Rclone
-    sudo mkdir -p "$target/.config/rclone"
-    sudo ln -sfn /etc/rclone/rclone.conf "$target/.config/rclone/rclone.conf"
+    # A. Enlace a Rclone: gestionado por chezmoi en haku (~/.config/rclone/rclone.conf y /etc/skel)
 
     # B. Llaves SSH para commit signing y git push
     if [[ -d "$TMP_DIR/.ssh" ]]; then

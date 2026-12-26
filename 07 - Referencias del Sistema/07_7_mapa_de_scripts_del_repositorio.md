@@ -72,7 +72,7 @@ scripts/
 │   ├── upload-moved-gdrive                   (66 lín.)   Subida dedicada de ~/MOVED_4 -> gdrive:MOVED_4
 │   ├── upload-moved-shutdown-supervisor      (88 lín.)   Supervisor que vigila upload-moved3-gdrive.service y apaga al terminar
 │   ├── watch-moved                           (9 lín.)    tail -f sobre /tmp/rclone-moved4.log
-│   └── systemd/                              (10 unidades: rclone-gdrive-mount, sync-{tries,vaughan,idalia,uploads-gracie}.{service,timer}, sync-tries-watcher.service)
+│   └── systemd/                              (9 unidades: sync-{tries,vaughan,idalia,uploads-gracie}.{service,timer}, sync-tries-watcher.service; rclone-gdrive-mount vive en haku-os/aur-synchub-arch)
 │
 ├── secrets/                                  Cifrado/descifrado seguro de secretos del sistema (age) y sync GPG CI
 │   ├── lib-frase.sh                          (266 lín.)  Librería compartida (source) para manejo seguro de passphrase

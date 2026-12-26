@@ -49,10 +49,7 @@ for cmd in rsync rclone systemctl inotifywait fusermount3; do
     fi
 done
 
-# Configurar soporte multi-usuario de FUSE
-if [[ -f /etc/fuse.conf ]]; then
-    sed -i 's/^#user_allow_other/user_allow_other/' /etc/fuse.conf
-fi
+# El soporte multi-usuario de FUSE (/etc/fuse.conf con user_allow_other) lo instala haku-os/aur-synchub-arch.
 
 # 2. El dúo de synchub escribe sync-idalia.conf, sync-uploads-gracie.conf y exclusiones-sync.txt.
 

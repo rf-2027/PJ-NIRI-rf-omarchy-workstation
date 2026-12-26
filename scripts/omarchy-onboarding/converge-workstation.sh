@@ -833,8 +833,7 @@ if [[ -x /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager ]]; then
     if [[ "$DRY_RUN" == false ]]; then
       yes | /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/opt/android-sdk \
         "platform-tools" "platforms;android-35" "build-tools;35.0.0" || true
-      chmod -R g+rwX /opt/android-sdk 2>/dev/null || true
-      chgrp -R wheel /opt/android-sdk 2>/dev/null || true
+      # Permisos y ACLs de /opt/android-sdk los mantiene android-sdk-perms.service (haku-os/aur-shared_dir).
     fi
   else
     log_ok "[✓] ya los componentes base de Android SDK (API 35 y Build-Tools 35.0.0) están aprovisionados."

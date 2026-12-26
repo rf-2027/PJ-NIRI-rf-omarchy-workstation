@@ -153,14 +153,11 @@ reset_user() {
 
         nyxuri|nyxuri-upstream)
             log "Desplegando Nyxuri ($target_user)..."
-            # Enlazar colección compartida local /z/wallpaper-collection evitando descargas por red
-            if [[ -d /z/wallpaper-collection ]]; then
-                mkdir -p "$target_home/Pictures"
-                ln -snf /z/wallpaper-collection "$target_home/Pictures/Wallpapers"
-            fi
+            # Los enlaces de wallpapers compartidos (Pictures/Wallpapers/{collection,video} y noctalia/wallpapers)
+            # los entrega haku-os/aur-shared_dir.
 
-            local nyx_src="/opt/src/nyxuri"
-            [[ "$target_user" == "nyxuri-upstream" ]] && nyx_src="/opt/src/nyxuri-upstream"
+            local nyx_src="/z/nyxuri"
+            [[ "$target_user" == "nyxuri-upstream" ]] && nyx_src="/z/nyxuri-upstream"
             local nyx_cli="$nyx_src/nyxuri/launcher.sh"
             local base_units="niri noctalia kitty fastfetch fish starship theme xdg-desktop-portal zed"
             local optional_units="fcitx5-rime greeter mango obsidian-theme"

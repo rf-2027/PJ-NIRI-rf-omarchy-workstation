@@ -1256,7 +1256,7 @@ remote="${add_remote}"
 branch="${add_branch}"
 group="${add_group}"
 auto_update=true
-post_update="chmod -R g+rwX ${add_dir} 2>/dev/null || true"
+post_update=""
 _CONF_
 
     chmod 664 "$conf_file" 2>/dev/null || true
