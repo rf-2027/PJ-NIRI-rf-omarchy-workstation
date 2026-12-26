@@ -1025,7 +1025,7 @@ if [[ "$ROLE" == "padre" ]]; then
     fi
   done
 
-  # 2.8 Enlaces simbólicos en $ZROOT/
+  # 2.8 Verificación de enlaces simbólicos en $ZROOT/ (los entrega haku-os/aur-shared_dir)
   SYMLINKS=(
     "${ZROOT}/fo-omarchy:$WORKSPACE_DIR/fo-omarchy"
     "${ZROOT}/fork-docs:$WORKSPACE_DIR/rf-fork-docs"
@@ -1034,15 +1034,6 @@ if [[ "$ROLE" == "padre" ]]; then
   for pair in "${SYMLINKS[@]}"; do
     link_path="${pair%%:*}"
     target_path="${pair#*:}"
-
-    if [[ ! -e "$target_path" ]]; then
-      if [[ "$DRY_RUN" == true ]]; then
-        log_info "[DRY-RUN] Destino del symlink '$target_path' no existe actualmente."
-      else
-        log_err "El destino del enlace simbólico '$target_path' no existe."
-        exit 1
-      fi
-    fi
 
     if [[ -d "$link_path" && ! -L "$link_path" ]]; then
       log_err "La ruta '$link_path' es un directorio real y no un enlace simbólico. No se sobrescribirá para proteger datos."
@@ -1054,14 +1045,10 @@ if [[ "$ROLE" == "padre" ]]; then
       if [[ "$cur_target" == "$target_path" ]]; then
         log_ok "[✓] ya el symlink $link_path apunta correctamente a $target_path."
       else
-        log_change "[CAMBIO] Corrigiendo symlink $link_path -> $target_path (apuntaba a $cur_target)..."
-        CHANGES=$((CHANGES + 1))
-        run ln -sfn "$target_path" "$link_path"
+        log_warn "[!] Symlink $link_path apunta a $cur_target (esperado: $target_path); lo gestiona haku-os/aur-shared_dir."
       fi
     else
-      log_change "[CAMBIO] Creando symlink $link_path -> $target_path..."
-      CHANGES=$((CHANGES + 1))
-      run ln -sfn "$target_path" "$link_path"
+      log_warn "[!] Falta el symlink $link_path -> $target_path; lo crea el dúo de carpetas (haku-os/aur-shared_dir)."
     fi
   done
 
