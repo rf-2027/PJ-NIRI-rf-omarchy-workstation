@@ -8,7 +8,6 @@
 set -eo pipefail
 
 STATE_DIR="/z-drive/.sync-state"
-mkdir -p "$STATE_DIR"
 LOG_FILE="${STATE_DIR}/sync-all.log"
 
 POWEROFF=false

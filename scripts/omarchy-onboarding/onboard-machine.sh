@@ -27,7 +27,7 @@ set -euo pipefail
 # llenarlo; se prefiere /zt/.tmp (disco real) cuando existe.
 if [[ -z "${TMPDIR:-}" || "${TMPDIR}" == "/tmp" ]]; then
   RF_TMP_ROOT="${RF_TMP_ROOT:-/zt/.tmp}"
-  if mkdir -p "$RF_TMP_ROOT" 2>/dev/null && [[ -w "$RF_TMP_ROOT" ]]; then
+  if [[ -d "$RF_TMP_ROOT" && -w "$RF_TMP_ROOT" ]]; then
     export TMPDIR="$RF_TMP_ROOT"
   fi
 fi
@@ -45,7 +45,6 @@ OLD_FINGERPRINT="CD92AB07B1D24DC9A74EB60E76AFFCC217DB9FC4"
 KEY_URL="https://robert-flo.github.io/omarchy-personal-repo/keys/omarchy-personal-repo.pub.asc"
 ONBOARD_SCRIPT_DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 VENDORED_KEY="${ONBOARD_SCRIPT_DIR}/../../assets/keys/omarchy-personal-repo.pub.asc"
-META_REPO_URL="https://github.com/robert-flo/pj-omarchy.git"
 
 ZROOT="${ZROOT:-/z}"
 WORKSPACE_DIR="${OMARCHY_WORKSPACE_DIR:-${ZROOT}/pj-omarchy}"
@@ -56,7 +55,6 @@ SUDOERS_D="${SUDOERS_D:-/etc/sudoers.d}"
 FORKHUB_SYS_DIR="${FORKHUB_CONF_DIR:-/etc/forkhub/repos.d}"
 FORKHUB_BIN="${ONBOARD_SCRIPT_DIR}/../forkhub/forkhub"
 FORKHUB_REPO_CONFS="${ONBOARD_SCRIPT_DIR}/../forkhub/repos.d"
-SECRETS_UNLOCK_BIN="${ONBOARD_SCRIPT_DIR}/../secrets/desbloquear-secretos.sh"
 SKIP_FORK_SYNC="${SKIP_FORK_SYNC:-false}"
 
 ROLE=""
@@ -135,6 +133,14 @@ log_err() {
   fi
 }
 
+log_warn() {
+  if [[ -t 2 ]]; then
+    echo -e "\e[33m[WARN]\e[0m $*" >&2
+  else
+    echo "[WARN] $*" >&2
+  fi
+}
+
 run() {
   if [[ "$DRY_RUN" == true ]]; then
     echo "[DRY-RUN] $*"
@@ -153,7 +159,7 @@ Uso:
 Opciones de Rol:
   --padre, --dev        Configura la máquina como Estación de Desarrollo (Modo PADRE / DEV)
                         - Blinda pacman con IgnorePkg = omarchy-dev omarchy-settings-dev
-                        - Despliega /z/pj-omarchy y activa Modo Live con 'omarchy dev link /z/fo-omarchy'
+                        - Usa /z/pj-omarchy (clonado por el dúo de carpetas) y activa Modo Live con 'omarchy dev link /z/fo-omarchy'
                         - PADRE no corre 'omarchy update': el par -dev viene de /z/fo-omarchy vía
                           'omarchy dev link' y un update desatendido pisaría el código en vivo;
                           actualizá a mano con 'omarchy update' cuando el árbol esté limpio.
@@ -333,7 +339,7 @@ if [[ -z "$ROLE" ]]; then
   echo "       vía 'omarchy dev link' y un update desatendido pisaría el código en vivo;"
   echo "       actualizá a mano con 'omarchy update' cuando el árbol esté limpio."
   echo "     - Blinda pacman con IgnorePkg = omarchy-dev omarchy-settings-dev"
-  echo "     - Aloja workspace unificado en /z/pj-omarchy (2770 wheel) y corre 'dev link'"
+  echo "     - Usa /z/pj-omarchy si el dúo de carpetas ya lo clonó y corre 'dev link'"
   echo "     - Habilita repositorio [omarchy-personal] firmado"
   echo ""
   echo "  2) HIJA (Máquina Cliente / Producción)"
@@ -470,7 +476,7 @@ done
 # `makepkg -si` no pida contraseña. Luego se lanza git-setup para garantizar
 # GitHub CLI autenticado en la sesión de instalación.
 ensure_bootstrap_tool() {
-  local name="$1" pkg="$2" url="$3" bin_check="$4"
+  local name="$1" url="$3" bin_check="$4"
   if command -v "$bin_check" >/dev/null 2>&1; then
     log_ok "[✓] ya ${name} está instalado (${bin_check})."
     return 0
@@ -485,7 +491,8 @@ ensure_bootstrap_tool() {
   pacman -S --needed --noconfirm git base-devel >/dev/null 2>&1 || true
 
   local bootstrap_dir="${USER_HOME}/.cache/omarchy-bootstrap"
-  local repo_dir="${bootstrap_dir}/$(basename "$url" .git)"
+  local repo_dir
+  repo_dir="${bootstrap_dir}/$(basename "$url" .git)"
   mkdir -p "$bootstrap_dir"
   chown "$INVOKING_USER":"$INVOKING_USER" "$bootstrap_dir" 2>/dev/null || true
 
@@ -634,51 +641,11 @@ else
   run pacman -S --needed --noconfirm acl git
 fi
 
-# 1.2 Asegurar directorio raíz compartido ($ZROOT)
+# 1.2 Comprobar directorio raíz compartido ($ZROOT); lo crea el dúo de carpetas
 if [[ ! -d "$ZROOT" ]]; then
-  log_change "[CAMBIO] Creando directorio raíz compartido $ZROOT..."
-  CHANGES=$((CHANGES + 1))
-  run mkdir -p "$ZROOT"
-  run chown root:wheel "$ZROOT"
-  run chmod 2770 "$ZROOT"
-  run setfacl -m g:wheel:rwx "$ZROOT"
-  run setfacl -d -m g:wheel:rwx "$ZROOT"
+  log_warn "[!] falta $ZROOT; lo crea el dúo de carpetas (haku-os/aur-shared_dir vía chezmoi en haku)."
 else
-  z_owner="$(stat -c '%U:%G' "$ZROOT" 2>/dev/null || true)"
-  if [[ "$z_owner" != "root:wheel" ]]; then
-    log_change "[CAMBIO] Asignando propietario root:wheel a $ZROOT (actual: $z_owner)..."
-    CHANGES=$((CHANGES + 1))
-    run chown root:wheel "$ZROOT"
-  else
-    log_ok "[✓] ya el propietario de $ZROOT es root:wheel."
-  fi
-
-  z_mode="$(stat -c '%a' "$ZROOT" 2>/dev/null || true)"
-  if [[ "$z_mode" == "2770" ]]; then
-    log_ok "[✓] ya los permisos de $ZROOT son válidos ($z_mode)."
-  else
-    log_change "[CAMBIO] Ajustando permisos de $ZROOT a 2770 (actual: $z_mode)..."
-    CHANGES=$((CHANGES + 1))
-    run chmod 2770 "$ZROOT"
-  fi
-
-  z_acls="$(getfacl -p "$ZROOT" 2>/dev/null || true)"
-  need_z_acl=false
-  if ! echo "$z_acls" | grep -q '^group:wheel:rwx'; then
-    need_z_acl=true
-  fi
-  if ! echo "$z_acls" | grep -q '^default:group:wheel:rwx'; then
-    need_z_acl=true
-  fi
-
-  if [[ "$need_z_acl" == true ]]; then
-    log_change "[CAMBIO] Configurando ACLs requeridas (group:wheel:rwx y default) en $ZROOT..."
-    CHANGES=$((CHANGES + 1))
-    run setfacl -m g:wheel:rwx "$ZROOT"
-    run setfacl -d -m g:wheel:rwx "$ZROOT"
-  else
-    log_ok "[✓] ya las ACLs de $ZROOT están configuradas correctamente."
-  fi
+  log_ok "[✓] ya existe $ZROOT (el dúo de carpetas aplica el contrato)."
 fi
 
 # 1.3 Llavero GPG
@@ -880,37 +847,20 @@ if [[ "$ROLE" == "padre" ]]; then
   # 2.1 Justificación canónica de omarchy update
   log_info "PADRE no corre 'omarchy update': el par -dev viene de $DEV_DIR vía 'omarchy dev link' y un update desatendido pisaría el código en vivo; actualizá a mano con 'omarchy update' cuando el árbol esté limpio."
 
-  # 2.2 Despliegue del meta-workspace en $WORKSPACE_DIR (NUNCA en $HOME)
+  # 2.2 Meta-workspace en $WORKSPACE_DIR (NUNCA en $HOME).
+  # Solo el dúo de carpetas clona /z/pj-omarchy. Un clon existente no se toca.
   log_info "Verificando meta-workspace de la flota en $WORKSPACE_DIR..."
-  is_fresh_clone=false
-  if [[ ! -d "$WORKSPACE_DIR/.git" ]]; then
-    is_fresh_clone=true
-    log_change "[CAMBIO] Clonando meta-repositorio pj-omarchy en $WORKSPACE_DIR..."
-    CHANGES=$((CHANGES + 1))
-    if [[ ! -d "$ZROOT" ]]; then
-      run mkdir -p "$ZROOT"
-    fi
-    if [[ $EUID -eq 0 && -n "${SUDO_USER:-}" ]]; then
-      run sudo -u "$SUDO_USER" git clone "$META_REPO_URL" "$WORKSPACE_DIR"
-    else
-      run git clone "$META_REPO_URL" "$WORKSPACE_DIR"
-    fi
-  else
+  if [[ -d "$WORKSPACE_DIR/.git" ]]; then
     log_ok "[✓] ya el meta-workspace $WORKSPACE_DIR existe (se conserva sin pull para proteger cambios locales)."
+  elif [[ ! -d "$ZROOT" ]]; then
+    log_warn "[!] falta $ZROOT; el dúo de carpetas lo crea. No se clona pj-omarchy ni se crea /z desde aquí."
+  else
+    log_warn "[!] falta $WORKSPACE_DIR; el dúo de carpetas lo clona. No se clona pj-omarchy desde aquí."
   fi
 
   # 2.3 Alineación e inicialización de repositorios hijos
   log_info "Alineando repositorios hijos en $WORKSPACE_DIR..."
-  if [[ "$is_fresh_clone" == true && ("$DRY_RUN" == true || -x "$WORKSPACE_DIR/pj") ]]; then
-    log_change "[CAMBIO] Inicializando ecosistema pj en clon nuevo mediante './pj listo'..."
-    CHANGES=$((CHANGES + 1))
-    if [[ $EUID -eq 0 && -n "${SUDO_USER:-}" ]]; then
-      run sudo -u "$SUDO_USER" bash -c "cd '$WORKSPACE_DIR' && ./pj listo"
-    else
-      run bash -c "cd '$WORKSPACE_DIR' && ./pj listo"
-    fi
-  else
-    # Fallback converge: parsear proyecto.yml con awk/sed sin dependencia de yq
+  # Converge: parsear proyecto.yml con awk/sed sin dependencia de yq
     REPO_DIRS=()
     REPO_URLS=()
     REPO_RAMAS=()
@@ -986,7 +936,6 @@ if [[ "$ROLE" == "padre" ]]; then
         exit 1
       fi
     fi
-  fi
 
   # 2.4 El .code-workspace es de pj-omarchy (versionado allí; ADR 0001 §3.3).
   # Workstation no lo crea ni lo modifica: solo verifica que exista.
@@ -998,39 +947,9 @@ if [[ "$ROLE" == "padre" ]]; then
     log_err "Falta $WORKSPACE_DIR/pj-omarchy.code-workspace. Es de pj-omarchy: actualizá ese repo (git pull). Workstation no lo crea; se continúa."
   fi
 
-  # 2.5 Permisos y ACLs en $WORKSPACE_DIR (sólo si hay drift detectado)
+  # 2.5 El dúo de carpetas repara ACL de /z/pj-omarchy. Aquí no se toca.
   if [[ -d "$WORKSPACE_DIR" ]]; then
-    drift_reason=""
-    top_group="$(stat -c '%G' "$WORKSPACE_DIR" 2>/dev/null || true)"
-    if [[ "$top_group" != "wheel" ]]; then
-      drift_reason="grupo raíz no es wheel ($top_group)"
-    elif ! [[ -g "$WORKSPACE_DIR" ]]; then
-      drift_reason="setgid ausente en directorio raíz"
-    elif ! getfacl -p "$WORKSPACE_DIR" 2>/dev/null | grep -q '^default:group:wheel:rwx'; then
-      drift_reason="ACL default:group:wheel:rwx ausente en directorio raíz"
-    else
-      drift_file="$(find "$WORKSPACE_DIR" -not -group wheel -print -quit 2>/dev/null)"
-      if [[ -n "$drift_file" ]]; then
-        drift_reason="archivo o carpeta sin grupo wheel: $drift_file"
-      else
-        drift_dir="$(find "$WORKSPACE_DIR" -type d -not -perm -2000 -print -quit 2>/dev/null)"
-        if [[ -n "$drift_dir" ]]; then
-          drift_reason="directorio sin bit setgid: $drift_dir"
-        fi
-      fi
-    fi
-
-    if [[ -n "$drift_reason" ]]; then
-      log_change "[CAMBIO] Reconciliando permisos y ACLs en $WORKSPACE_DIR ($drift_reason)..."
-      CHANGES=$((CHANGES + 1))
-      run chown -R "$INVOKING_USER:wheel" "$WORKSPACE_DIR"
-      run find "$WORKSPACE_DIR" -type d -exec chmod g+rwxs {} +
-      run find "$WORKSPACE_DIR" -type f -exec chmod g+rw {} +
-      run setfacl -R -m g:wheel:rwx "$WORKSPACE_DIR"
-      run setfacl -R -d -m g:wheel:rwx "$WORKSPACE_DIR"
-    else
-      log_ok "[✓] ya los permisos y ACLs en $WORKSPACE_DIR son correctos."
-    fi
+    log_ok "[✓] $WORKSPACE_DIR presente; el contrato de permisos lo aplica el dúo."
 
     # 2.6 core.fileMode false y gh-resolved hacia origin por sub-repositorio
     fm_changed=false

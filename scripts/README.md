@@ -28,7 +28,7 @@ Este directorio contiene los módulos, asistentes y herramientas operativas suby
 * **`auditar-forks.sh`**: Comprueba el estado upstream contra la GitHub API. Expuesto vía `make forks-audit`.
 
 ### 4. `scripts/sync-stack/`
-* **`sync-all` / `synchub`**: Orquestación de sincronización con escudos de seguridad activos. Expuesto vía `make sync`.
+* **`sync-all`**: Orquestación de sincronización con escudos de seguridad activos. Expuesto vía `make sync`. synchub vive en su dúo (haku-os/aur-synchub).
 * **`sync-status`**: Dashboard de estado de almacenamiento `/z-drive`, Google Drive y disco Btrfs. Expuesto vía `make sync-status`.
 
 ### 5. `scripts/sandbox-btrfs/`

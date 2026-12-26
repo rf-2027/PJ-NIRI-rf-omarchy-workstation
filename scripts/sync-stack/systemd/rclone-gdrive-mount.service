@@ -6,7 +6,7 @@ Wants=network-online.target
 
 [Service]
 Type=notify
-ExecStartPre=/usr/bin/mkdir -p /z-drive/cloud /var/cache/rclone/cloud
+ExecStartPre=/usr/bin/mkdir -p /var/cache/rclone/cloud
 ExecStart=/usr/bin/rclone mount gdrive: /z-drive/cloud \
   --config=/etc/rclone/rclone.conf \
   --allow-other \

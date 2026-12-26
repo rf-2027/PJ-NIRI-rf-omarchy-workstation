@@ -18,7 +18,7 @@ date: 2026-11-15
 > **Navegación y Contexto:**
 > * Hub de Proyectos: [[proyectos/00 - Proyectos (MOC)|🚀 Proyectos]]
 > * Topología Canónica: [[08.3 - Topologia Canonica de Repositorios, Worktrees y GitHub Workflows|08.3 Topología Canónica]]
-> * Estándar Dúo-Repo: [[docs/adr/0002-arbol-de-decision-y-estandar-duo-repositorios|ADR 0002]]
+> * Estándar del dúo: vive en haku (haku-os/aur-shared_dir)
 > * Home Repo: `/z-home-repos/PJ-CLAVIS`
 
 ## 🎯 Objetivo del Proyecto

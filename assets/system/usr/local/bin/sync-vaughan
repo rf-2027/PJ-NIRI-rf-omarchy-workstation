@@ -17,7 +17,6 @@ LOCAL_SNAPSHOTS="${LOCAL_MOUNT}/.snapshots"
 CLOUD_DEST="gdrive:vaughan"
 
 STATE_DIR="/z-drive/.sync-state"
-mkdir -p "$STATE_DIR"
 LOG_FILE="${STATE_DIR}/sync-vaughan.log"
 LOCK_FILE="${STATE_DIR}/sync-vaughan.lock"
 
@@ -97,8 +96,9 @@ done
 log() {
     local msg="[$(date '+%Y-%m-%d %H:%M:%S')] [VAUGHAN] $*"
     echo "$msg"
-    mkdir -p "$(dirname "$LOG_FILE")"
-    echo "$msg" >> "$LOG_FILE"
+    if [[ -d "$(dirname "$LOG_FILE")" ]]; then
+        echo "$msg" >> "$LOG_FILE"
+    fi
 }
 
 notify() {
@@ -120,8 +120,6 @@ if ! flock -n 203; then
     log "INFO: Ya hay una sincronización de Vaughan en progreso. Omitiendo."
     exit 0
 fi
-
-mkdir -p "$SOURCE"
 
 # MODO PULL / RÉPLICA HÍBRIDA (Btrfs Local ➔ Google Drive SSoT)
 if [[ "$MODE" == "pull" ]]; then

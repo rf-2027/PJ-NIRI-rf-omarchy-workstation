@@ -218,20 +218,10 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# 9. Configuración Global Multi-Usuario: Carpetas Compartidas (pj-domina-rf-shared_dir)
+# 9. Carpetas compartidas: las crea el dúo (haku-os/aur-shared_dir)
 # ------------------------------------------------------------------------------
-log_step "Configuración Global Multi-Usuario (Enfoque 1)..."
-
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SHARED_DIR_REPO="$SCRIPT_DIR/pj-domina-rf-shared_dir"
-
-if [[ ! -d "$SHARED_DIR_REPO" ]]; then
-    log_info "Clonando repositorio de directorios compartidos pj-domina-rf-shared_dir..."
-    git clone "https://github.com/robert-flo/pj-domina-rf-shared_dir.git" "$SHARED_DIR_REPO"
-fi
-
-log_info "Configurando permisos multi-usuario (SGID + ACLs + monitores en tiempo real)..."
-sudo bash "$SHARED_DIR_REPO/shared_dir" /z /opt/android-sdk /z/android-projects
+log_step "Carpetas compartidas (dúo de carpetas, no shared_dir local)..."
+log_info "No se corre shared_dir desde este stack. /z, /opt/android-sdk y /z/android-projects las crea haku-os/aur-shared_dir."
 
 # Garantizar membresía en kvm para el usuario actual y niri
 sudo usermod -aG kvm "$USER" 2>/dev/null || true

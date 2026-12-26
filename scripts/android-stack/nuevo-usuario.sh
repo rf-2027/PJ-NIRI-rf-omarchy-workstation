@@ -143,7 +143,7 @@ check_dir_access() {
         if [[ -w "$target" ]]; then
             echo -e "  ${GREEN}[OK]${NC} $desc ($target): Acceso de lectura y escritura confirmado."
         else
-            echo -e "  ${YELLOW}[AVISO]${NC} $desc ($target): No se tienen permisos de escritura. Ejecuta en sesión admin: sudo ./shared_dir $target"
+            echo -e "  ${YELLOW}[AVISO]${NC} $desc ($target): No se tienen permisos de escritura. En sesión admin: sudo shared_dir $target (haku-os/aur-shared_dir)"
         fi
     else
         echo -e "  ${YELLOW}[AVISO]${NC} $desc ($target) aún no ha sido creado en el sistema."

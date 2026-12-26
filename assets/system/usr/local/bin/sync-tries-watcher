@@ -9,7 +9,6 @@ set -eo pipefail
 WATCH_DIR="/z-drive/tries"
 DEBOUNCE_SECS=300
 STATE_DIR="/z-drive/.sync-state"
-mkdir -p "$STATE_DIR"
 LOG_FILE="${STATE_DIR}/sync-tries-watcher.log"
 
 log() {

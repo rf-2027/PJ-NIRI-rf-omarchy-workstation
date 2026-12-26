@@ -98,13 +98,9 @@ Para que `import google.antigravity` funcione para cualquier usuario sin tener q
 sudo pip install --break-system-packages google-antigravity
 ```
 
-#### 4. Compartir el Android SDK y el Espacio Colaborativo (/z) con pj-domina-rf-shared_dir
-Para evitar descargar 20 a 50 GB por cada usuario y habilitar un espacio de trabajo sin restricciones de permisos:
+#### 4. Espacio colaborativo `/z` y SDK compartido
+Las carpetas `/z`, `/opt/android-sdk` y `/z/android-projects` las crea el dúo de carpetas ([haku-os/aur-shared_dir](https://github.com/haku-os/aur-shared_dir)), ejecutado por chezmoi en haku. No se corre un `shared_dir` vendorizado desde este stack.
 
-```bash
-# Configuración automática con SGID (2770) + ACLs + demonios inotify en tiempo real
-sudo ./pj-domina-rf-shared_dir/shared_dir /z /opt/android-sdk /z/android-projects
-```
 *Cualquier usuario o agente en el grupo `wheel` puede crear, modificar y eliminar libremente dentro de `/z` y `/z/android-projects`.*
 
 # 4. Modificar /etc/profile.d/android.sh para apuntar al SDK compartido

@@ -27,7 +27,7 @@ set -euo pipefail
 # llenarlo; se prefiere /zt/.tmp (disco real) cuando existe.
 if [[ -z "${TMPDIR:-}" || "${TMPDIR}" == "/tmp" ]]; then
   RF_TMP_ROOT="${RF_TMP_ROOT:-/zt/.tmp}"
-  if mkdir -p "$RF_TMP_ROOT" 2>/dev/null && [[ -w "$RF_TMP_ROOT" ]]; then
+  if [[ -d "$RF_TMP_ROOT" && -w "$RF_TMP_ROOT" ]]; then
     export TMPDIR="$RF_TMP_ROOT"
   fi
 fi
@@ -454,46 +454,9 @@ else
 fi
 
 # ==============================================================================
-# 3. Almacenamiento compartido mínimo (/z, rf-dotfiles, wallpapers)
+# 3. Fondos de sistema (las carpetas compartidas las crea el dúo)
 # ==============================================================================
-for shared_dir in /z /z/wallpaper-collection; do
-  if [[ ! -d "$shared_dir" ]]; then
-    log_change "[CAMBIO] Creando directorio compartido ${shared_dir} (2770 root:wheel)..."
-    CHANGES=$((CHANGES + 1))
-    run install -d -o root -g wheel -m 2770 "$shared_dir"
-    run setfacl -m g:wheel:rwx -m d:g:wheel:rwx "$shared_dir"
-  fi
-done
-
-RF_DOTFILES_DIR="/z/rf-dotfiles"
-if [[ ! -d "${RF_DOTFILES_DIR}/.git" ]]; then
-  log_change "[CAMBIO] Clonando repositorio canónico de dotfiles rf-dotfiles en ${RF_DOTFILES_DIR}..."
-  CHANGES=$((CHANGES + 1))
-  if [[ "$DRY_RUN" == false ]]; then
-    git clone https://github.com/robert-flo/rf-dotfiles.git "$RF_DOTFILES_DIR"
-    chown -R "${BUILD_USER}:wheel" "$RF_DOTFILES_DIR"
-    chmod -R g+rwX "$RF_DOTFILES_DIR"
-    chmod g+s "$RF_DOTFILES_DIR"
-    git -C "$RF_DOTFILES_DIR" config core.fileMode false
-  fi
-else
-  log_ok "[✓] ya el repositorio compartido de dotfiles ${RF_DOTFILES_DIR} existe."
-fi
-
-WALLPAPER_COLLECTION_DIR="/z/wallpaper-collection"
-if [[ ! -d "${WALLPAPER_COLLECTION_DIR}/.git" ]]; then
-  log_change "[CAMBIO] Clonando repositorio canónico de wallpapers en ${WALLPAPER_COLLECTION_DIR}..."
-  CHANGES=$((CHANGES + 1))
-  if [[ "$DRY_RUN" == false ]]; then
-    git clone https://github.com/robert-flo/wallpaper-collection.git "$WALLPAPER_COLLECTION_DIR"
-    chown -R "${BUILD_USER}:wheel" "$WALLPAPER_COLLECTION_DIR"
-    chmod -R g+rwX "$WALLPAPER_COLLECTION_DIR"
-    chmod g+s "$WALLPAPER_COLLECTION_DIR"
-    git -C "$WALLPAPER_COLLECTION_DIR" config core.fileMode false
-  fi
-else
-  log_ok "[✓] ya el repositorio compartido de wallpapers ${WALLPAPER_COLLECTION_DIR} existe."
-fi
+log_ok "[✓] /z y /z/wallpaper-collection los crea el dúo de carpetas; no se clonan aquí."
 
 mkdir -p /usr/share/backgrounds 2>/dev/null || true
 if [[ ! -f /usr/share/backgrounds/wallhaven-5y3571.jpg ]]; then
@@ -511,9 +474,8 @@ fi
 # 4. Compilación e instalación de Niri Edge, key-cli, Clavis Shell y prompts
 # ==============================================================================
 if [[ ! -d "$BUILD_DIR" ]]; then
-  log_change "[CAMBIO] Creando directorio de compilación ${BUILD_DIR}..."
-  CHANGES=$((CHANGES + 1))
-  run install -d -o "$BUILD_USER" -g wheel -m 2770 "$BUILD_DIR"
+  log_warn "[!] falta $BUILD_DIR; lo crea el dúo de carpetas (haku-os/aur-shared_dir). Se omite la compilación."
+  SKIP_BUILDS=true
 fi
 if ! git -C / config --system --get-all safe.directory 2>/dev/null | grep -qxF "${BUILD_DIR}/*"; then
   run git -C / config --system --add safe.directory "${BUILD_DIR}/*"
