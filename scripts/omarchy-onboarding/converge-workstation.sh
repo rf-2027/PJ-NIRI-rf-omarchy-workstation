@@ -821,10 +821,7 @@ else
   log_ok "[✓] ya los paquetes AUR requeridos están instalados."
 fi
 
-# Configuración global de Android SDK y fork-docs
-install_sys_file "/etc/environment.d/10-android.conf" "0644" "root:root"
-install_sys_file "/etc/profile.d/android.sh" "0755" "root:root"
-install_sys_file "/etc/fish/conf.d/android.fish" "0644" "root:root"
+# Configuración global de fork-docs y Chrome (variables Android las entrega haku-os/aur-shared_dir)
 install_sys_file "/usr/local/bin/fork-docs" "0755" "root:root"
 install_sys_file "/usr/local/bin/google-chrome" "0755" "root:root"
 
@@ -857,29 +854,6 @@ fi
 if ! git -C / config --system --get-all safe.directory 2>/dev/null | grep -qxF "${BUILD_DIR}/*"; then
   run git -C / config --system --add safe.directory "${BUILD_DIR}/*"
 fi
-
-clone_or_update_fork() {
-  local dir_name="$1"
-  local fork_url="$2"
-  local branch="$3"
-  local upstream_url="$4"
-  local target_dir="${BUILD_DIR}/${dir_name}"
-
-  if [[ ! -d "${target_dir}/.git" ]]; then
-    log_change "[CAMBIO] Clonando ${dir_name} (${branch}) en ${target_dir}..."
-    CHANGES=$((CHANGES + 1))
-    if [[ "$DRY_RUN" == false ]]; then
-      sudo -u "$INVOKING_USER" git clone -b "$branch" "$fork_url" "$target_dir"
-      if [[ -n "$upstream_url" ]]; then
-        sudo -u "$INVOKING_USER" git -C "$target_dir" remote add upstream "$upstream_url" || true
-        sudo -u "$INVOKING_USER" git -C "$target_dir" remote set-url --push upstream DISABLE || true
-      fi
-      chmod -R g+rwX "$target_dir"
-    fi
-    return 0
-  fi
-  return 1
-}
 
 # 4.1 - 4.4 Core Niri Edge, key-cli, Clavis Shell (/usr), prompts y MacTahoe
 # Delegado a install-clavis.sh (--skip-chezmoi para que Capa 4.6 corra Chezmoi completo con todos los hooks)
@@ -968,31 +942,17 @@ if [[ "$SKIP_BUILDS" == false ]]; then
   fi
 fi
 
-# 4.5 Nyxuri Engine (fork personal + upstream puro) y scripts de actualización
+# 4.5 Nyxuri Engine (clones /z/nyxuri y /z/nyxuri-upstream a cargo de haku-os/aur-shared_dir)
 if [[ -z "$ONLY_USER" || "$ONLY_USER" == nyxuri* ]]; then
-  clone_or_update_fork "nyxuri" "https://github.com/robert-flo/PJ-NIRI-fo-nyxuri.git" "personal" "https://github.com/ech678/Nyxuri.git" || true
-  if [[ ! -d "$BUILD_DIR/nyxuri-upstream/.git" ]]; then
-    log_change "[CAMBIO] Clonando Nyxuri upstream (main) en $BUILD_DIR/nyxuri-upstream..."
-    CHANGES=$((CHANGES + 1))
-    if [[ "$DRY_RUN" == false ]]; then
-      sudo -u "$INVOKING_USER" git clone https://github.com/ech678/Nyxuri.git "$BUILD_DIR/nyxuri-upstream" || true
-    fi
+  if [[ -d /z/nyxuri && "$DRY_RUN" == false ]]; then
+    chmod +x /z/nyxuri/nyxuri/launcher.sh /z/nyxuri/shell/nyxuri-shell 2>/dev/null || true
+    ln -sfn /z/nyxuri/nyxuri/launcher.sh /usr/local/bin/nyxuri
+    ln -sfn /z/nyxuri/shell/nyxuri-shell /usr/local/bin/nyxuri-shell
   else
-    if [[ "$DRY_RUN" == false ]]; then
-      sudo -u "$INVOKING_USER" git -C "$BUILD_DIR/nyxuri-upstream" pull --ff-only origin main >/dev/null 2>&1 || true
-    fi
-    log_ok "[✓] ya Nyxuri upstream está clonado en $BUILD_DIR/nyxuri-upstream."
+    log_ok "[✓] /z/nyxuri lo clona el dúo de carpetas (haku-os/aur-shared_dir)."
   fi
-
-  if [[ -d "$BUILD_DIR/nyxuri" && "$DRY_RUN" == false ]]; then
-    chmod +x "$BUILD_DIR/nyxuri/nyxuri/launcher.sh" "$BUILD_DIR/nyxuri/shell/nyxuri-shell" 2>/dev/null || true
-    ln -sfn "$BUILD_DIR/nyxuri/nyxuri/launcher.sh" /usr/local/bin/nyxuri
-    ln -sfn "$BUILD_DIR/nyxuri/shell/nyxuri-shell" /usr/local/bin/nyxuri-shell
-    ln -sfn "$BUILD_DIR/nyxuri" /z/nyxuri
-  fi
-  if [[ -d "$BUILD_DIR/nyxuri-upstream" && "$DRY_RUN" == false ]]; then
-    chmod +x "$BUILD_DIR/nyxuri-upstream/nyxuri/launcher.sh" "$BUILD_DIR/nyxuri-upstream/shell/nyxuri-shell" 2>/dev/null || true
-    ln -sfn "$BUILD_DIR/nyxuri-upstream" /z/nyxuri-upstream
+  if [[ -d /z/nyxuri-upstream && "$DRY_RUN" == false ]]; then
+    chmod +x /z/nyxuri-upstream/nyxuri/launcher.sh /z/nyxuri-upstream/shell/nyxuri-shell 2>/dev/null || true
   fi
 
   install_sys_file "/usr/local/bin/update-nyxuri-desktop.sh" "0755" "root:root"
@@ -1247,37 +1207,20 @@ for nyx_u in nyxuri; do
       CHANGES=$((CHANGES + 1))
       if [[ "$DRY_RUN" == false ]]; then
         sudo -u "$nyx_u" -H bash -c '
-          mkdir -p "$HOME/.config/noctalia"
-          ln -sfn /z/wallpaper-collection "$HOME/.config/noctalia/wallpapers"
+          # Los enlaces de wallpapers compartidos los entrega haku-os/aur-shared_dir.
           # Solo unidades vanilla de upstream (`nyxuri install full`); las
           # opcionales (greeter/mango/obsidian-theme/shell.*) se activan a mano.
           for unit in niri noctalia kitty fastfetch fish starship theme wallpapers \
                       xdg-desktop-portal zed fcitx5-rime; do
             /usr/local/bin/nyxuri on "$unit" || true
           done
-          python3 -c "import sys; sys.path.insert(0, \"'"$BUILD_DIR"'/nyxuri\"); from nyxuri.deploy.templates import _phase_render_templates; _phase_render_templates()" || true
+          if [[ -d /z/nyxuri ]]; then
+            python3 -c "import sys; sys.path.insert(0, \"/z/nyxuri\"); from nyxuri.deploy.templates import _phase_render_templates; _phase_render_templates()" || true
+          fi
         ' || true
       fi
     else
       log_ok "[✓] ya el usuario '$nyx_u' cuenta con su configuración de Nyxuri."
-    fi
-
-    # Garantizar symlinks de wallpapers compartidos y video en noctalia y Pictures
-    if [[ -d "$u_home/.config/noctalia" && ! -e "$u_home/.config/noctalia/wallpapers" ]]; then
-      log_change "[CAMBIO] Vinculando /z/wallpaper-collection en noctalia para '$nyx_u'..."
-      CHANGES=$((CHANGES + 1))
-      run ln -sfn /z/wallpaper-collection "$u_home/.config/noctalia/wallpapers"
-      run chown -h "$nyx_u:$nyx_u" "$u_home/.config/noctalia/wallpapers"
-    fi
-    if [[ -d "$u_home/Pictures/Wallpapers" ]]; then
-      if [[ ! -e "$u_home/Pictures/Wallpapers/collection" ]]; then
-        run ln -sfn /z/wallpaper-collection "$u_home/Pictures/Wallpapers/collection"
-        run chown -h "$nyx_u:$nyx_u" "$u_home/Pictures/Wallpapers/collection"
-      fi
-      if [[ ! -e "$u_home/Pictures/Wallpapers/video" ]]; then
-        run ln -sfn /z/wallpaper-collection/video "$u_home/Pictures/Wallpapers/video"
-        run chown -h "$nyx_u:$nyx_u" "$u_home/Pictures/Wallpapers/video"
-      fi
     fi
 
     # Garantizar symlink de efectos Niri y noctalia.kdl
@@ -1291,13 +1234,13 @@ for nyx_u in nyxuri; do
     fi
 
     # Sembrar paleta inicial Matugen si falta colors.json
-    if [[ ! -f "$u_home/.local/state/quickshell/user/generated/nyxuri/colors.json" && -f "$BUILD_DIR/nyxuri/shell/scripts/theme/generate-matugen-colors.sh" ]]; then
+    if [[ ! -f "$u_home/.local/state/quickshell/user/generated/nyxuri/colors.json" && -f "/z/nyxuri/shell/scripts/theme/generate-matugen-colors.sh" ]]; then
       log_change "[CAMBIO] Generando paleta Matugen inicial para '$nyx_u'..."
       CHANGES=$((CHANGES + 1))
       if [[ "$DRY_RUN" == false ]]; then
         wp_img="/z/wallpaper-collection/anime_car_sunset.webp"
         [[ -f "$u_home/Pictures/Wallpapers/fuji_evening.webp" ]] && wp_img="$u_home/Pictures/Wallpapers/fuji_evening.webp"
-        sudo -u "$nyx_u" env HOME="$u_home" bash "$BUILD_DIR/nyxuri/shell/scripts/theme/generate-matugen-colors.sh" \
+        sudo -u "$nyx_u" env HOME="$u_home" bash "/z/nyxuri/shell/scripts/theme/generate-matugen-colors.sh" \
           --image "$wp_img" \
           --mode light \
           --generated-home "$u_home/.local/state/quickshell/user/generated" || true
@@ -1336,65 +1279,11 @@ if should_manage_user "omarchy-test" && id omarchy-test >/dev/null 2>&1; then
 fi
 
 # ==============================================================================
-# CAPA 05 y CAPA 07: Suite Neovim Dual (/z/nvims) y forkhub
+# CAPA 05 y CAPA 07: Automatización forkhub (clones/enlaces/wrappers de /z/nvims en el dúo)
 # ==============================================================================
 echo ""
-log_info "=== [Capas 05 y 07] Suite Neovim Dual (/z/nvims) y Automatización forkhub ==="
-
-# Sembrar distribuciones Neovim en /z/nvims (rvim, dotfiles-craftzdog:personal -> cvim, nvim2k -> 2kvim)
-if [[ ! -d /z/nvims/rvim/.git ]]; then
-  log_change "[CAMBIO] Clonando robert-flo/rvim en /z/nvims/rvim..."
-  CHANGES=$((CHANGES + 1))
-  if [[ "$DRY_RUN" == false ]]; then
-    sudo -u "$INVOKING_USER" git clone https://github.com/robert-flo/rvim.git /z/nvims/rvim
-    chmod -R g+rwX /z/nvims/rvim
-  fi
-fi
-if [[ ! -d /z/nvims/dotfiles-craftzdog/.git ]]; then
-  log_change "[CAMBIO] Clonando robert-flo/dotfiles-craftzdog (personal) en /z/nvims/dotfiles-craftzdog..."
-  CHANGES=$((CHANGES + 1))
-  if [[ "$DRY_RUN" == false ]]; then
-    sudo -u "$INVOKING_USER" git clone -b personal https://github.com/robert-flo/dotfiles-craftzdog.git /z/nvims/dotfiles-craftzdog
-    sudo -u "$INVOKING_USER" git -C /z/nvims/dotfiles-craftzdog remote add upstream https://github.com/craftzdog/dotfiles.git || true
-    sudo -u "$INVOKING_USER" git -C /z/nvims/dotfiles-craftzdog remote set-url --push upstream DISABLE || true
-    chmod -R g+rwX /z/nvims/dotfiles-craftzdog
-  fi
-fi
-if [[ ! -d /z/nvims/nvim2k/.git ]]; then
-  log_change "[CAMBIO] Clonando 2KAbhishek/nvim2k en /z/nvims/nvim2k..."
-  CHANGES=$((CHANGES + 1))
-  if [[ "$DRY_RUN" == false ]]; then
-    sudo -u "$INVOKING_USER" git clone https://github.com/2KAbhishek/nvim2k.git /z/nvims/nvim2k
-    chmod -R g+rwX /z/nvims/nvim2k
-  fi
-fi
-
-if [[ -d /z/nvims ]]; then
-  if [[ -d /z/nvims/dotfiles-craftzdog/dot_config/nvim && ! -L /z/nvims/cvim ]]; then
-    log_change "[CAMBIO] Enlazando /z/nvims/cvim -> dotfiles-craftzdog/dot_config/nvim..."
-    CHANGES=$((CHANGES + 1))
-    run ln -sfn dotfiles-craftzdog/dot_config/nvim /z/nvims/cvim
-  elif [[ -d /z/nvims/dotfiles-craftzdog/.config/nvim && ! -L /z/nvims/cvim ]]; then
-    log_change "[CAMBIO] Enlazando /z/nvims/cvim -> dotfiles-craftzdog/.config/nvim..."
-    CHANGES=$((CHANGES + 1))
-    run ln -sfn dotfiles-craftzdog/.config/nvim /z/nvims/cvim
-  fi
-  if [[ -d /z/nvims/nvim2k && ! -L /z/nvims/2kvim ]]; then
-    log_change "[CAMBIO] Enlazando /z/nvims/2kvim -> nvim2k..."
-    CHANGES=$((CHANGES + 1))
-    run ln -sfn nvim2k /z/nvims/2kvim
-  fi
-  if [[ -d /z/nvims/rvim && ! -L /z/nvims/nvim ]]; then
-    log_change "[CAMBIO] Enlazando /z/nvims/nvim -> rvim..."
-    CHANGES=$((CHANGES + 1))
-    run ln -sfn rvim /z/nvims/nvim
-  fi
-fi
-
-for nv_bin in nvim rvim cvim 2kvim; do
-  install_sys_file "/usr/local/bin/${nv_bin}" "0755" "root:root"
-done
-install_sys_file "/usr/local/bin/craftvim"
+log_info "=== [Capas 05 y 07] Automatización forkhub (/z/nvims a cargo del dúo) ==="
+log_ok "[✓] Clones, enlaces y wrappers de /z/nvims los entrega haku-os/aur-shared_dir (chezmoi en haku)."
 
 install_sys_file "/usr/local/bin/forkhub" "0755" "root:root"
 install_sys_file "/etc/systemd/system/forkhub.service" "0644" "root:root"

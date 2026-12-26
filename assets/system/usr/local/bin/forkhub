@@ -284,6 +284,13 @@ cmd_sync_upstream() {
     local tmp_root="" candidate
     for candidate in "${FORKHUB_TMPDIR:-}" /zt/.tmp "${TMPDIR:-}" /var/tmp /tmp; do
         [[ -n "$candidate" ]] || continue
+        if [[ "$candidate" == /zt/.tmp ]]; then
+            if [[ -d "$candidate" && -w "$candidate" ]]; then
+                tmp_root="$candidate"
+                break
+            fi
+            continue
+        fi
         if mkdir -p "$candidate" 2>/dev/null && [[ -w "$candidate" ]]; then
             tmp_root="$candidate"
             break
