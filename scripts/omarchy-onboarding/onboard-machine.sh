@@ -900,6 +900,12 @@ if [[ "$ROLE" == "padre" ]]; then
   fi
 
   # 2.3 Alineación e inicialización de repositorios hijos
+  # Tras la transferencia de la organización GitHub (robert-flo -> rf-2027),
+  # `gh api repos/<owner>/<repo>` responde siempre con el nuevo owner, de modo
+  # que la heurística de rename-migrate de ravn-wt no puede distinguir dos
+  # repositorios distintos del mismo owner y bloquea clones nuevos con
+  # "gh did not confirm ...". La migración de renames no aplica en el bootstrap.
+  export RAVN_WT_NO_RENAME_MIGRATE=1
   log_info "Alineando repositorios hijos en $WORKSPACE_DIR..."
   if [[ "$is_fresh_clone" == true && ("$DRY_RUN" == true || -x "$WORKSPACE_DIR/pj") ]]; then
     log_change "[CAMBIO] Inicializando ecosistema pj en clon nuevo mediante './pj listo'..."
