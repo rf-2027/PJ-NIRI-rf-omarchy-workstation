@@ -529,7 +529,14 @@ ensure_bootstrap_tool "git-setup" "git-setup" \
 if [[ "$DRY_RUN" == true ]]; then
   log_info "[DRY-RUN] Se lanzaría 'git-setup setup' para configurar GitHub CLI."
 elif ! as_invoker gh auth status >/dev/null 2>&1; then
-  if [[ -t 0 && -t 1 ]]; then
+  # `make install | tee log` redirige stdout, así que `-t 1` es falso aunque
+  # exista una terminal interactiva. Comprobamos el terminal de control para
+  # permitir la reautenticación también cuando se captura el log.
+  tty_available=false
+  if [[ -t 0 ]] && ( : <> /dev/tty ) 2>/dev/null; then
+    tty_available=true
+  fi
+  if [[ "$tty_available" == true ]]; then
     log_info "GitHub CLI no autenticado. Lanzando 'git-setup setup' para configurar la sesión..."
     if ! as_invoker bash -lc 'git-setup setup </dev/tty'; then
       # Fallback interactivo completo si el subcomando no cubre el caso.
