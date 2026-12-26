@@ -287,7 +287,6 @@ clone_or_update_fork() {
         sudo -u "$BUILD_USER" -H git -C "$target_dir" remote add upstream "$upstream_url" || true
         sudo -u "$BUILD_USER" -H git -C "$target_dir" remote set-url --push upstream DISABLE || true
       fi
-      chmod -R g+rwX "$target_dir"
     fi
     return 0
   fi
