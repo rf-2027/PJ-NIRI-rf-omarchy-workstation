@@ -609,7 +609,7 @@ if [[ ! -d "$RF_DOTFILES_DIR/.git" ]]; then
   log_change "[CAMBIO] Clonando repositorio canónico de dotfiles rf-dotfiles en $RF_DOTFILES_DIR..."
   CHANGES=$((CHANGES + 1))
   if [[ "$DRY_RUN" == false ]]; then
-    git clone https://github.com/robert-flo/rf-dotfiles.git "$RF_DOTFILES_DIR"
+    git clone https://github.com/rf-2027/rf-dotfiles.git "$RF_DOTFILES_DIR"
     chown -R "$INVOKING_USER:wheel" "$RF_DOTFILES_DIR"
     chmod -R g+rwX "$RF_DOTFILES_DIR"
     chmod g+s "$RF_DOTFILES_DIR"
@@ -628,7 +628,7 @@ if [[ ! -d "$WALLPAPER_COLLECTION_DIR/.git" ]]; then
   log_change "[CAMBIO] Clonando repositorio canónico de wallpapers en $WALLPAPER_COLLECTION_DIR..."
   CHANGES=$((CHANGES + 1))
   if [[ "$DRY_RUN" == false ]]; then
-    git clone https://github.com/robert-flo/wallpaper-collection.git "$WALLPAPER_COLLECTION_DIR"
+    git clone https://github.com/rf-2027/wallpaper-collection.git "$WALLPAPER_COLLECTION_DIR"
     chown -R "$INVOKING_USER:wheel" "$WALLPAPER_COLLECTION_DIR"
     chmod -R g+rwX "$WALLPAPER_COLLECTION_DIR"
     chmod g+s "$WALLPAPER_COLLECTION_DIR"
@@ -1072,7 +1072,7 @@ fi
 
 # 4.5 Nyxuri Engine (fork personal + upstream puro) y scripts de actualización
 if [[ -z "$ONLY_USER" || "$ONLY_USER" == nyxuri* ]]; then
-  clone_or_update_fork "nyxuri" "https://github.com/robert-flo/PJ-NIRI-fo-nyxuri.git" "personal" "https://github.com/ech678/Nyxuri.git" || true
+  clone_or_update_fork "nyxuri" "https://github.com/rf-2027/PJ-NIRI-fo-nyxuri.git" "personal" "https://github.com/ech678/Nyxuri.git" || true
   if [[ ! -d "$BUILD_DIR/nyxuri-upstream/.git" ]]; then
     log_change "[CAMBIO] Clonando Nyxuri upstream (main) en $BUILD_DIR/nyxuri-upstream..."
     CHANGES=$((CHANGES + 1))
@@ -1448,7 +1448,7 @@ if [[ ! -d /z/nvims/rvim/.git ]]; then
   log_change "[CAMBIO] Clonando robert-flo/rvim en /z/nvims/rvim..."
   CHANGES=$((CHANGES + 1))
   if [[ "$DRY_RUN" == false ]]; then
-    sudo -u "$INVOKING_USER" git clone https://github.com/robert-flo/rvim.git /z/nvims/rvim
+    sudo -u "$INVOKING_USER" git clone https://github.com/rf-2027/rvim.git /z/nvims/rvim
     chmod -R g+rwX /z/nvims/rvim
   fi
 fi
@@ -1456,7 +1456,7 @@ if [[ ! -d /z/nvims/dotfiles-craftzdog/.git ]]; then
   log_change "[CAMBIO] Clonando robert-flo/dotfiles-craftzdog (personal) en /z/nvims/dotfiles-craftzdog..."
   CHANGES=$((CHANGES + 1))
   if [[ "$DRY_RUN" == false ]]; then
-    sudo -u "$INVOKING_USER" git clone -b personal https://github.com/robert-flo/dotfiles-craftzdog.git /z/nvims/dotfiles-craftzdog
+    sudo -u "$INVOKING_USER" git clone -b personal https://github.com/rf-2027/dotfiles-craftzdog.git /z/nvims/dotfiles-craftzdog
     sudo -u "$INVOKING_USER" git -C /z/nvims/dotfiles-craftzdog remote add upstream https://github.com/craftzdog/dotfiles.git || true
     sudo -u "$INVOKING_USER" git -C /z/nvims/dotfiles-craftzdog remote set-url --push upstream DISABLE || true
     chmod -R g+rwX /z/nvims/dotfiles-craftzdog

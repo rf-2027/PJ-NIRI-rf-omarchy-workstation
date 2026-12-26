@@ -470,7 +470,7 @@ if [[ ! -d "${RF_DOTFILES_DIR}/.git" ]]; then
   log_change "[CAMBIO] Clonando repositorio canónico de dotfiles rf-dotfiles en ${RF_DOTFILES_DIR}..."
   CHANGES=$((CHANGES + 1))
   if [[ "$DRY_RUN" == false ]]; then
-    git clone https://github.com/robert-flo/rf-dotfiles.git "$RF_DOTFILES_DIR"
+    git clone https://github.com/rf-2027/rf-dotfiles.git "$RF_DOTFILES_DIR"
     chown -R "${BUILD_USER}:wheel" "$RF_DOTFILES_DIR"
     chmod -R g+rwX "$RF_DOTFILES_DIR"
     chmod g+s "$RF_DOTFILES_DIR"
@@ -485,7 +485,7 @@ if [[ ! -d "${WALLPAPER_COLLECTION_DIR}/.git" ]]; then
   log_change "[CAMBIO] Clonando repositorio canónico de wallpapers en ${WALLPAPER_COLLECTION_DIR}..."
   CHANGES=$((CHANGES + 1))
   if [[ "$DRY_RUN" == false ]]; then
-    git clone https://github.com/robert-flo/wallpaper-collection.git "$WALLPAPER_COLLECTION_DIR"
+    git clone https://github.com/rf-2027/wallpaper-collection.git "$WALLPAPER_COLLECTION_DIR"
     chown -R "${BUILD_USER}:wheel" "$WALLPAPER_COLLECTION_DIR"
     chmod -R g+rwX "$WALLPAPER_COLLECTION_DIR"
     chmod g+s "$WALLPAPER_COLLECTION_DIR"
@@ -521,7 +521,7 @@ fi
 
 if [[ "$SKIP_BUILDS" == false ]]; then
   # 4.1 niri-edge
-  clone_or_update_fork "niri-edge" "https://github.com/robert-flo/PJ-NIRI-fo-niri-edge.git" "personal" "https://github.com/StatIndet/niri-edge.git" || true
+  clone_or_update_fork "niri-edge" "https://github.com/rf-2027/PJ-NIRI-fo-niri-edge.git" "personal" "https://github.com/StatIndet/niri-edge.git" || true
   if [[ ! -x /usr/local/bin/niri ]]; then
     log_change "[CAMBIO] Compilando e instalando niri-edge desde ${BUILD_DIR}/niri-edge..."
     CHANGES=$((CHANGES + 1))
@@ -551,7 +551,7 @@ if [[ "$SKIP_BUILDS" == false ]]; then
   fi
 
   # 4.2 key-cli
-  clone_or_update_fork "key-cli" "https://github.com/robert-flo/PJ-NIRI-fo-key-cli.git" "personal" "https://github.com/StatIndet/key-cli.git" || true
+  clone_or_update_fork "key-cli" "https://github.com/rf-2027/PJ-NIRI-fo-key-cli.git" "personal" "https://github.com/StatIndet/key-cli.git" || true
   if ! command -v key >/dev/null 2>&1 && [[ ! -x /usr/local/bin/key ]]; then
     log_change "[CAMBIO] Instalando key-cli desde ${BUILD_DIR}/key-cli..."
     CHANGES=$((CHANGES + 1))
@@ -574,7 +574,7 @@ if [[ "$SKIP_BUILDS" == false ]]; then
 
   # 4.3 Clavis Shell (robert-flo/quickshell, rama configurable, en INSTALL_PREFIX)
   if [[ "$QUICKSHELL_SRC" == "${BUILD_DIR}/quickshell" ]]; then
-    clone_or_update_fork "quickshell" "https://github.com/robert-flo/quickshell.git" "$QUICKSHELL_BRANCH" "https://github.com/StatIndet/quickshell.git" || true
+    clone_or_update_fork "quickshell" "https://github.com/rf-2027/quickshell.git" "$QUICKSHELL_BRANCH" "https://github.com/StatIndet/quickshell.git" || true
   elif [[ ! -d "$QUICKSHELL_SRC" && "$DRY_RUN" == false ]]; then
     log_err "No existe el árbol de fuentes de quickshell: $QUICKSHELL_SRC"
     exit 1
@@ -602,7 +602,7 @@ if [[ "$SKIP_BUILDS" == false ]]; then
   fi
 
   # 4.4 Prompts de Shell Clavis: clavis-fish-theme y my_zsh_prompt
-  clone_or_update_fork "clavis-fish-theme" "https://github.com/robert-flo/PJ-NIRI-fo-clavis-fish-theme.git" "personal" "https://github.com/StatIndet/clavis-fish-theme.git" || true
+  clone_or_update_fork "clavis-fish-theme" "https://github.com/rf-2027/PJ-NIRI-fo-clavis-fish-theme.git" "personal" "https://github.com/StatIndet/clavis-fish-theme.git" || true
   if [[ ! -x /usr/local/bin/clavis-fish-theme ]]; then
     log_change "[CAMBIO] Compilando e instalando clavis-fish-theme desde ${BUILD_DIR}/clavis-fish-theme..."
     CHANGES=$((CHANGES + 1))
@@ -617,7 +617,7 @@ if [[ "$SKIP_BUILDS" == false ]]; then
     log_ok "[✓] ya clavis-fish-theme está compilado e instalado en /usr/local/bin/clavis-fish-theme."
   fi
 
-  clone_or_update_fork "my_zsh_prompt" "https://github.com/robert-flo/PJ-NIRI-fo-my_zsh_prompt.git" "personal" "https://github.com/StatIndet/my_zsh_prompt.git" || true
+  clone_or_update_fork "my_zsh_prompt" "https://github.com/rf-2027/PJ-NIRI-fo-my_zsh_prompt.git" "personal" "https://github.com/StatIndet/my_zsh_prompt.git" || true
   if [[ ! -x /usr/local/bin/prompt ]]; then
     log_change "[CAMBIO] Compilando e instalando prompt desde ${BUILD_DIR}/my_zsh_prompt..."
     CHANGES=$((CHANGES + 1))

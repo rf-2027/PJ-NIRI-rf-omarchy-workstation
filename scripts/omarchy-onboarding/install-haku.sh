@@ -21,7 +21,7 @@ QUICKSHELL_BRANCH="haku-shell"
 INSTALL_PREFIX="/opt/clavis-haku"
 CONFIG_DIR="${INSTALL_PREFIX}/etc/xdg/quickshell/clavis"
 QUICKSHELL_SRC="${BUILD_DIR}/quickshell-haku"
-QUICKSHELL_FORK_URL="https://github.com/robert-flo/quickshell.git"
+QUICKSHELL_FORK_URL="https://github.com/rf-2027/quickshell.git"
 
 DRY_RUN=false
 for arg in "$@"; do

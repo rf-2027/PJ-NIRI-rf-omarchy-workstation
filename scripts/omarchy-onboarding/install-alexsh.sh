@@ -46,7 +46,7 @@ cd /
 
 TARGET_USER="alexsh"
 TARGET_HOME="${UP_HOME_ROOT%/}/${TARGET_USER}"
-FORK_URL="https://github.com/robert-flo/quickshell-dots.git"
+FORK_URL="https://github.com/rf-2027/quickshell-dots.git"
 FORK_BRANCH="personal"
 UPSTREAM_URL="https://github.com/alexsh-coder/quickshell-dots.git"
 RELEASE_URL="https://github.com/alexsh-coder/quickshell-dots/releases/download/v1.0"
