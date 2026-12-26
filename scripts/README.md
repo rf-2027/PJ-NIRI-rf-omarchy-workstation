@@ -27,9 +27,8 @@ Este directorio contiene los módulos, asistentes y herramientas operativas suby
 * **`forkhub`**: CLI de auditoría y sincronización de los 15 repositorios de la flota de forks. Expuesto vía `make forks` y `make forks-sync`.
 * **`auditar-forks.sh`**: Comprueba el estado upstream contra la GitHub API. Expuesto vía `make forks-audit`.
 
-### 4. `scripts/sync-stack/`
-* **`sync-all`**: Orquestación de sincronización con escudos de seguridad activos. Expuesto vía `make sync`. synchub vive en su dúo (haku-os/aur-synchub).
-* **`sync-status`**: Dashboard de estado de almacenamiento `/z-drive`, Google Drive y disco Btrfs. Expuesto vía `make sync-status`.
+### 4. `scripts/sync-stack/` (retirado)
+* Los ejecutables de sincronización se mudaron al dúo `synchub` (`haku-os/aur-synchub`). Aquí solo quedan `sync-hub-bar`, `sync-hub.qml` y `sync-tries.qml` (widget de barra de Quickshell).
 
 ### 5. `scripts/sandbox-btrfs/`
 * **`sandbox-btrfs-manager.sh`**: Gestor de subvolúmenes y snapshots para el usuario desechable `sandbox`. Expuesto vía `make sandbox-status` y `make sandbox-reset`.
