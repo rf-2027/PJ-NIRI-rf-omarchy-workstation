@@ -82,7 +82,7 @@ Si abres este repositorio en **Google Antigravity (`agy`)** o **Cursor**, puedes
 - **Para desplegar o auditar todas las capas de la estación de trabajo (Capas 01 a 07):**
   > *"Lee `AGENTS.md` y `00 - MOC y Topologia/00_0_mapa_general_del_sistema.md`. Audita qué capas de la estación de trabajo faltan por aplicar en esta máquina (usuarios, `/z/nvims`, toolchain, Clavis, Nyxuri) y aplícalas de forma idempotente."*
 - **Para auditar y sincronizar todos tus forks contra upstream:**
-  > *"Ejecuta `./scripts/forkhub/forkhub upstream` y `./scripts/forkhub/forkhub sync-upstream --all` para verificar que toda mi flota de forks esté al día contra upstream."*
+  > *"Ejecuta `forkhub upstream` y `forkhub sync-upstream --all` para verificar que toda mi flota de forks esté al día contra upstream."*
 
 ---
 
@@ -91,7 +91,7 @@ Si abres este repositorio en **Google Antigravity (`agy`)** o **Cursor**, puedes
 Este repositorio está estructurado como una bóveda (*vault*) nativa de **Obsidian**:
 1. Abre **Obsidian**.
 2. Selecciona **Open folder as vault** (Abrir carpeta como bóveda).
-3. Selecciona la carpeta compartida: **`/z/PJ-NIRI-rf-omarchy-workstation`**.
+3. Selecciona la carpeta compartida: **`/z/vaults/PJ-NIRI-rf-omarchy-workstation`**.
 4. Abre la nota principal: **`00 - MOC y Topologia/00_0_mapa_general_del_sistema.md`**.
 
 ### ⚓ Lanzadores Rápidos a los Hubs de Capa (Obsidian URI)

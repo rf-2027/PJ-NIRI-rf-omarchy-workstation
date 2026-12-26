@@ -895,15 +895,11 @@ EOF
 fi
 
 # ==============================================================================
-# 7. Actualizador Niri/Clavis, SDDM y definiciones forkhub de Clavis
+# 7. Actualizador Niri/Clavis y SDDM (repos.d gestionados por paquete forkhub)
 # ==============================================================================
 install_sys_file "/usr/local/bin/update-niri-desktop.sh" "0755" "root:root"
 install_sys_file "/etc/systemd/system/niri-update.service" "0644" "root:root"
 install_sys_file "/etc/systemd/system/niri-update.timer" "0644" "root:root"
-
-for fk_name in niri-edge.conf key-cli.conf quickshell.conf clavis-fish-theme.conf my_zsh_prompt.conf; do
-  install_sys_file "/etc/forkhub/repos.d/${fk_name}" "0664" "root:wheel"
-done
 
 if [[ "$DRY_RUN" == false ]]; then
   if ! systemctl is-enabled --quiet niri-update.timer 2>/dev/null; then
