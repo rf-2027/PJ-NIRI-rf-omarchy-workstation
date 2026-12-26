@@ -29,9 +29,6 @@ Copias **exactas** de los archivos fuera de `$HOME` que gestiona esta arquitectu
 | `assets/system/usr/local/bin/vpn`, `etc/systemd/system/vpn-update.{service,timer}`, `etc/polkit-1/rules.d/50-sing-box.rules` | `/usr/local/bin/`, `/etc/` | `0755` / `0644` | [[07.2 - Repositorios Upstream y Fuentes Externas\|07.2]] |
 | `assets/system/usr/local/bin/update-niri-desktop.sh` | `/usr/local/bin/` | `0755` | [[04.2 - Desktop Flavor Clavis (Quickshell y Actualizaciones)\|04.2]] |
 | `assets/system/usr/local/bin/update-nyxuri-desktop.sh` | `/usr/local/bin/` | `0755` | [[04.5 - Desktop Flavor Nyxuri (Noctalia Shell y mpvpaper)\|04.5]] |
-| `assets/system/usr/local/bin/forkhub` | `/usr/local/bin/` | `0755` | [[07.5 - Catalogo y Manual de Herramientas CLI del Playbook\|07.5]] |
-| `assets/system/etc/forkhub/repos.d/` (`*.conf`) | `/etc/forkhub/repos.d/` | `0664` | [[07.5 - Catalogo y Manual de Herramientas CLI del Playbook\|07.5]] |
-| `assets/system/etc/systemd/system/` (`forkhub.service`, `forkhub.timer`) | `/etc/systemd/system/` | `0644` | [[07.5 - Catalogo y Manual de Herramientas CLI del Playbook\|07.5]] |
 | `assets/system/etc/systemd/system/` (`niri-update.service`, `niri-update.timer`) | `/etc/systemd/system/` | `0644` | [[04.2 - Desktop Flavor Clavis (Quickshell y Actualizaciones)\|04.2]] |
 | `assets/system/etc/` (`greetd/config.toml`, `polkit-1/rules.d/50-noctalia-greeter.rules`) | `/etc/` | `0644` | [[04.5 - Desktop Flavor Nyxuri (Noctalia Shell y mpvpaper)\|04.5]] |
 | `assets/system/etc/modprobe.d/i915.conf` | `/etc/modprobe.d/` | `0644` | [[01_2_hardware_y_graficos_intel_i915\|01.2]] |
