@@ -42,10 +42,10 @@ FINGERPRINT="14EDEAC8B295BB30CA6249A9E954119B629B58F6"
 # Clave retirada (ADR-012): se elimina del llavero si sigue presente.
 OLD_KEY_ID="76AFFCC217DB9FC4"
 OLD_FINGERPRINT="CD92AB07B1D24DC9A74EB60E76AFFCC217DB9FC4"
-KEY_URL="https://robert-flo.github.io/omarchy-personal-repo/keys/omarchy-personal-repo.pub.asc"
+KEY_URL="https://rf-2027.github.io/omarchy-personal-repo/keys/omarchy-personal-repo.pub.asc"
 ONBOARD_SCRIPT_DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 VENDORED_KEY="${ONBOARD_SCRIPT_DIR}/../../assets/keys/omarchy-personal-repo.pub.asc"
-META_REPO_URL="https://github.com/robert-flo/pj-omarchy.git"
+META_REPO_URL="https://github.com/rf-2027/pj-omarchy.git"
 
 ZROOT="${ZROOT:-/z}"
 WORKSPACE_DIR="${OMARCHY_WORKSPACE_DIR:-${ZROOT}/pj-omarchy}"
@@ -520,9 +520,9 @@ if ! declare -F as_invoker >/dev/null 2>&1; then
 fi
 
 ensure_bootstrap_tool "ravn-git-bare-clone" "ravn-git-bare-clone" \
-  "https://github.com/robert-flo/ravn-git-bare-clone-arch" "ravn-wt"
+  "https://github.com/rf-2027/ravn-git-bare-clone-arch" "ravn-wt"
 ensure_bootstrap_tool "git-setup" "git-setup" \
-  "https://github.com/robert-flo/pj-domina-rf-git-setup-arch.git" "git-setup"
+  "https://github.com/rf-2027/pj-domina-rf-git-setup-arch.git" "git-setup"
 
 # Lanzar git-setup para configurar Git/GitHub CLI en la sesión de instalación.
 # Esto garantiza gh autenticado antes de la sync de forks (0.3).
@@ -749,8 +749,8 @@ CLEANUP_FILES+=("$TMP_DROPIN")
 cat << 'EOF' > "$TMP_DROPIN"
 [omarchy-personal]
 SigLevel = Required DatabaseOptional
-Server = https://robert-flo.github.io/omarchy-personal-repo/stable/$arch
-Server = https://github.com/robert-flo/omarchy-personal-repo/releases/download/pkg-stable
+Server = https://rf-2027.github.io/omarchy-personal-repo/stable/$arch
+Server = https://github.com/rf-2027/omarchy-personal-repo/releases/download/pkg-stable
 EOF
 
 if [[ -f "$DROPIN_TARGET" ]] && cmp -s "$TMP_DROPIN" "$DROPIN_TARGET"; then
