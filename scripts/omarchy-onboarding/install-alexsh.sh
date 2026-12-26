@@ -834,9 +834,9 @@ if [[ "$DRY_RUN" == false ]]; then
 fi
 
 # ==============================================================================
-# 7. Definición declarativa en forkhub (adr0024, rama personal)
+# 7. Definición declarativa en forkhub (gestionada por paquete forkhub)
 # ==============================================================================
-install_sys_file "/etc/forkhub/repos.d/alexsh-quickshell-dots.conf" "0664" "root:wheel"
+# /etc/forkhub/repos.d/alexsh-quickshell-dots.conf vive en haku-os/aur-forkhub.
 
 if [[ "$EMBEDDED" == false ]]; then
   echo ""
