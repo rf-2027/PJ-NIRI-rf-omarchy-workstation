@@ -54,7 +54,6 @@ if [[ ! -d "$QUICKSHELL_SRC" ]]; then
     else
       sudo -u "$INVOKING_USER" -H git clone -b "$QUICKSHELL_BRANCH" "$QUICKSHELL_FORK_URL" "$QUICKSHELL_SRC"
     fi
-    chmod -R g+rwX "$QUICKSHELL_SRC" 2>/dev/null || true
   fi
 fi
 
