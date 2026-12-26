@@ -46,7 +46,6 @@ flowchart TD
         USERS["01.3 Creación de Usuarios"]
         SDDM["01.4 Display Manager SDDM (Herald OS)"]
         BTRFS["01.5 Snapshots Btrfs & Snapper"]
-        SECRETS["01.6 Gestión de Secretos (age)"]
         GUEST["01.7 Sandbox Amnésico (guest)"]
         SANDBOX["01.8 Sandbox Btrfs (sandbox)"]
     end

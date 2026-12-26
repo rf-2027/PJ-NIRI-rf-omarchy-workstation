@@ -61,15 +61,6 @@ scripts/
 │   ├── sync-hub.qml                          (239 lín.)  Módulo QML para barra Omarchy (idéntico a sync-tries.qml)
 │   └── sync-tries.qml                        (239 lín.)  Módulo QML para barra Omarchy (idéntico a sync-hub.qml)
 │
-├── secrets/                                  Cifrado/descifrado seguro de secretos del sistema (age) y sync GPG CI
-│   ├── lib-frase.sh                          (266 lín.)  Librería compartida (source) para manejo seguro de passphrase
-│   ├── desbloquear-secretos.sh               (335 lín.)  Descifra en /dev/shm y aprovisiona SSH, rclone, gh, git y GPG
-│   ├── cifrar-secretos.sh                    (50 lín.)   Empaqueta y cifra staging en secrets.tar.gz.age
-│   ├── recifrar-interactivo.sh               (65 lín.)   Asistente interactivo de recifrado con limpieza opcional del staging
-│   ├── probar-descifrado.sh                  (76 lín.)   Valida contraseña e integridad de secrets.tar.gz.age en RAM
-│   ├── sync-arch-package-secrets.sh          (100 lín.)  Copia secrets GPG entre repos *-arch vía workflow efímero en GitHub Actions
-│   └── secrets.tar.gz.age                    (paquete cifrado con age)
-│
 ├── piloto-home/                              Suite reproducible de pruebas de $HOME por capas en usuarios *-test
 │   ├── README.md                             (121 lín.)
 │   ├── piloto-home.sh                        (717 lín.)  Orquestador wipe / deploy / snapshot / diff / checklist / run
@@ -108,7 +99,6 @@ flowchart LR
         M_CONV["converge / audit"]
         M_REGEN["regen-user / regen-test-users"]
         M_IDEM["test-idempotence"]
-        M_SEC["secrets / lock-secrets / test-secrets"]
         M_FORK["forks / forks-sync / forks-audit"]
         M_SYNC["sync / sync-replica / sync-status"]
         M_SAND["sandbox-status / sandbox-reset"]
@@ -131,9 +121,6 @@ flowchart LR
         REGEN["omarchy-onboarding/regen-user.sh"]
         CI["omarchy-onboarding/ci-idempotencia.sh"]
         VAL["validate_vault.py"]
-        DESB["secrets/desbloquear-secretos.sh"]
-        CIF["secrets/cifrar-secretos.sh"]
-        PROB["secrets/probar-descifrado.sh"]
         FK["forkhub/forkhub"]
         SALL["sync-stack/sync-all"]
         SSTAT["sync-stack/sync-status"]
@@ -147,9 +134,6 @@ flowchart LR
     M_CONV --> CONV
     M_REGEN --> REGEN
     M_IDEM --> CI
-    M_SEC --> DESB
-    M_SEC --> CIF
-    M_SEC --> PROB
     M_FORK -->|"forks / forks-sync*"| FK
     M_SYNC --> SALL
     M_SYNC --> SSTAT
@@ -186,16 +170,7 @@ flowchart TD
         REGEN2 -->|"otros / --test-users"| CONV2
     end
 
-    subgraph SECRETS["secrets/"]
-        LIB["lib-frase.sh"]
-        DESB2["desbloquear-secretos.sh"] -->|"source"| LIB
-        CIF2["cifrar-secretos.sh"] -->|"source"| LIB
-        RECIF2["recifrar-interactivo.sh"] -->|"source"| LIB
-    end
-
-    ONB2 -->|"sin gh auth"| DESB2
     ONB2 -->|"upstream / sync-upstream --all"| FK2["forkhub/forkhub"]
-    CONV2 -->|"Capa 01 secretos"| DESB2
 
     subgraph SYNC["sync-stack/"]
         QML["sync-hub.qml / sync-tries.qml"] -->|"polling JSON"| BAR["sync-hub-bar"]
@@ -235,7 +210,6 @@ Al revisar el código línea por línea saltan a la vista estos solapamientos ac
 | :--- | :--- | :--- |
 | **`scripts/sync-stack/instalar.sh`** vs. **`scripts/omarchy-onboarding/converge-workstation.sh`** | Despliegue en `/usr/local/bin/` y `/etc/systemd/system/` de la suite vieja de `/z-drive`. | `converge-workstation.sh` copia desde `assets/system/`; `instalar.sh` copia desde `scripts/sync-stack/` pero **omite `sync-vaughan` y `sync-vaughan.timer`** en sus arreglos de instalación. synchub vive en su dúo. |
 | **`scripts/sync-stack/sync-hub.qml`** vs. **`scripts/sync-stack/sync-tries.qml`** | Widget de Quickshell para la barra (239 líneas cada uno). | Son **archivos idénticos byte a byte** y ambos conservan rutas hardcodeadas `/home/tanjiro/.local/bin/sync-hub-bar` y `/home/tanjiro/.local/bin/sync-all`. |
-| **`scripts/secrets/cifrar-secretos.sh`** vs. **`scripts/secrets/recifrar-interactivo.sh`** | Ambos hacen `source lib-frase.sh` y ejecutan `cifrar_paquete_seguro`. | `cifrar-secretos.sh` es el envoltorio directo que invoca `make lock-secrets`; `recifrar-interactivo.sh` añade pantalla limpia, listado previo del staging y pregunta final para borrar el directorio temporal. |
 | **`scripts/android-stack/nuevo-usuario.sh`** vs. **`scripts/android-stack/setup_other_user.sh`** | Aprovisionamiento por usuario de `ANDROID_HOME`, `agy`, `firebase`, `google-chrome` y SDK Python `google-antigravity`. | `nuevo-usuario.sh` (invocado por `install_full_stack.sh`) apunta `ANDROID_HOME` a `/opt/android-sdk`, añade `/z/android-projects` y configura Bash + Fish. `setup_other_user.sh` es una versión anterior solo para Bash que sigue apuntando `ANDROID_HOME` a `$HOME/Android/Sdk`. |
 | **`scripts/android-stack/install_full_stack.sh`** vs. **`scripts/omarchy-onboarding/converge-workstation.sh`** | Instalación de toolchain Android/Java/Kotlin/Gradle, paquetes AUR de Google y `/etc/profile.d/android.sh`. | `install_full_stack.sh` compila paquetes AUR con `makepkg` directo; `converge-workstation.sh` (Capa 03) instala vía `pacman` + `yay` leyendo `.chezmoidata/packages.json` y espejos de `assets/system/`. Las carpetas `/z` las crea el dúo haku-os/aur-shared_dir. |
 | **`scripts/piloto-home/aislar-niri-test.sh`** vs. **`scripts/piloto-home/piloto-home.sh wipe`** | Detener `user@uid` y convertir `/home/niri-test` en subvolumen Btrfs dedicado (`700`). | `aislar-niri-test.sh` es un helper puntual solo para `niri-test` (sin snapshot previo); `piloto-home.sh wipe` opera sobre cualquier `*-test` y toma snapshot de seguridad antes de recrear. |
@@ -266,7 +240,7 @@ Al revisar el código línea por línea saltan a la vista estos solapamientos ac
   - **Etapa 2 (bifurcación por rol):** En **PADRE** usa `/z/pj-omarchy` si el dúo de carpetas ya lo clonó (no lo clona onboard), alinea hijos con `proyecto.yml` / `clone-repos.sh`, reconcilia permisos/ACLs/`safe.directory`, crea symlinks `/z/fo-omarchy` y `/z/fork-docs` y activa Modo Live con `omarchy dev link --no-reboot`. En **HIJA** corre `omarchy update`, `omarchy provision user --force`, `omarchy reinstall pkgs` y `omarchy refresh herdr`.
   - **Etapa 3:** Verifica paquetes `omarchy*`, repo `[omarchy-personal]` y `omarchy dev status`. Si se pasó `--full`, encadena `converge-workstation.sh`.
 - **Quién lo invoca:** `make install`, `make install-padre` (`--padre --full`), `make install-hija` (`--hija --full`), `make install-clavis` (`--padre --full --only-user niri`), `ci-idempotencia.sh`, symlink `/usr/local/bin/omarchy-onboard` o manual.
-- **A quién llama:** `scripts/forkhub/forkhub` (`upstream`, `sync-upstream --all`), `scripts/secrets/desbloquear-secretos.sh` (si falta `gh auth` en terminal interactiva), `scripts/omarchy-onboarding/converge-workstation.sh` (con `--full`, propagando `--only-user`) y `$WORKSPACE_DIR/pj listo` o `clone-repos.sh`.
+- **A quién llama:** `scripts/forkhub/forkhub` (`upstream`, `sync-upstream --all`), `scripts/omarchy-onboarding/converge-workstation.sh` (con `--full`, propagando `--only-user`) y `$WORKSPACE_DIR/pj listo` o `clone-repos.sh`. El desbloqueo `age` lo hace el dúo `haku-os/aur-secrets` vía Chezmoi.
 - **Flags y opciones:**
   - `--padre`, `--dev`: selecciona rol PADRE (si no se pasa rol, pregunta interactivamente `1` o `2`).
   - `--hija`, `--client`, `--hijas`: selecciona rol HIJA.
@@ -279,13 +253,12 @@ Al revisar el código línea por línea saltan a la vista estos solapamientos ac
 - **Variables de entorno:** `ZROOT` (default `/z`), `OMARCHY_WORKSPACE_DIR` (default `$ZROOT/pj-omarchy`), `DEV_DIR` (default `$ZROOT/fo-omarchy`), `PACMAN_CONF` (`/etc/pacman.conf`), `PACMAN_D` (`/etc/pacman.d`), `SUDOERS_D` (`/etc/sudoers.d`), `FORKHUB_CONF_DIR` (`/etc/forkhub/repos.d`), `SKIP_FORK_SYNC` (`false`), `SUDO_USER`, `TMPDIR`.
 
 #### `scripts/omarchy-onboarding/converge-workstation.sh` (~1417 líneas)
-- **Qué hace:** Converge de forma idempotente y no-destructiva las capas 01 a 07 completas de la workstation leyendo espejos de `assets/system/` y paquetes de `/z/rf-dotfiles/.chezmoidata/packages.json`: sudoers + `zz_04_<admin>`, secretos `age`, fix `i915.conf` + `mkinitcpio -P`, `/etc/skel` intacto, provisión unificada sin `/etc/skel` (`up_create_user_no_skel`) para los 10 perfiles estándar (`niri`, `niri-classic`, `niri-upstream`, `niri-test`, `nyxuri`, `nyxuri-upstream`, `nyxuri-upstream`, `omarchy-test`, `hyde`, `alexsh`) y amnésicos (`guest`, `sandbox`), SDDM tema Rice, `sync-stack` (las carpetas, watchers, clones y synchub los instala el dúo vía chezmoi en haku), paquetes oficiales/personales/AUR + SDK Android, compilación de `niri-edge`/`key-cli`/`quickshell` (Clavis, Classic, Upstream)/`clavis-fish-theme`/`my_zsh_prompt`, MacTahoe, Nyxuri (Edge + Stable), delegación de `alexsh` a `install-alexsh.sh --embedded`, `chezmoi apply` (incluyendo `nyxuri-upstream`), wrappers Neovim, `forkhub`, symlink `omarchy-onboard` y habilitación de timers `systemd`.
+- **Qué hace:** Converge de forma idempotente y no-destructiva las capas 01 a 07 completas de la workstation leyendo espejos de `assets/system/` y paquetes de `/z/rf-dotfiles/.chezmoidata/packages.json`: sudoers + `zz_04_<admin>`, fix `i915.conf` + `mkinitcpio -P`, `/etc/skel` intacto, provisión unificada sin `/etc/skel` (`up_create_user_no_skel`) para los 10 perfiles estándar (`niri`, `niri-classic`, `niri-upstream`, `niri-test`, `nyxuri`, `nyxuri-upstream`, `nyxuri-upstream`, `omarchy-test`, `hyde`, `alexsh`) y amnésicos (`guest`, `sandbox`), SDDM tema Rice, `sync-stack` (las carpetas, watchers, clones y synchub los instala el dúo vía chezmoi en haku), paquetes oficiales/personales/AUR + SDK Android, compilación de `niri-edge`/`key-cli`/`quickshell` (Clavis, Classic, Upstream)/`clavis-fish-theme`/`my_zsh_prompt`, MacTahoe, Nyxuri (Edge + Stable), delegación de `alexsh` a `install-alexsh.sh --embedded`, `chezmoi apply` (incluyendo `nyxuri-upstream`), wrappers Neovim, `forkhub`, symlink `omarchy-onboard` y habilitación de timers `systemd`. Los secretos `age` los desbloquea el dúo `haku-os/aur-secrets` vía Chezmoi.
 - **Quién lo invoca:** `make converge`, `make audit` (`--dry-run`), `onboard-machine.sh --full`, `regen-user.sh` (re-aprovisionamiento post-wipe) o manual con `sudo`.
-- **A quién llama:** Hace `source` de `scripts/omarchy-onboarding/lib-user-provisioning.sh`; invoca `scripts/omarchy-onboarding/install-alexsh.sh` (`--embedded`), `scripts/secrets/desbloquear-secretos.sh` (si `--unlock-secrets` o faltan `/etc/rclone/rclone.conf` o `~/.ssh/id_ed25519`, fuera de `--dry-run`) y utilidades del sistema (`pacman`, `yay`, `chezmoi`, `cargo`, `cmake`, `systemctl`, `udevadm`, etc.).
+- **A quién llama:** Hace `source` de `scripts/omarchy-onboarding/lib-user-provisioning.sh`; invoca `scripts/omarchy-onboarding/install-alexsh.sh` (`--embedded`) y utilidades del sistema (`pacman`, `yay`, `chezmoi`, `cargo`, `cmake`, `systemctl`, `udevadm`, etc.).
 - **Flags y opciones:**
   - `-n`, `--dry-run`: audita cambios previstos sin escribir ni requerir `root`.
   - `--skip-builds`: salta compilaciones pesadas de `niri-edge`, `key-cli` y las tres variantes de `quickshell`.
-  - `--unlock-secrets`, `--secrets`: fuerza el desbloqueo del bundle `secrets.tar.gz.age`.
   - `--non-interactive`, `--batch`, `-y`: ejecución desatendida sin prompts de contraseñas (usa el hash del admin como respaldo).
   - `--only-user <user>`: converge todas las capas (01–07) con paridad 100 % pero creando y aprovisionando únicamente el usuario indicado (omite otros perfiles, amnésicos y builds de variantes no usadas).
   - `-h`, `--help`: muestra ayuda.
@@ -389,53 +362,9 @@ synchub vive en su dúo (`haku-os/aur-synchub`). Este mapa ya no documenta una c
 
 ---
 
-### 6. `scripts/secrets/`
+### 6. `aur-secrets` (fuera de este repo)
 
-#### `scripts/secrets/lib-frase.sh` (~266 líneas — librería `source`)
-- **Qué hace:** Centraliza el manejo seguro de la contraseña maestra de `age` para los scripts de secretos: nunca deja que `age -p` autogenere contraseñas, pasa la frase por pipe (`AGE_PASSPHRASE_FD=3` con `age-plugin-batchpass` o fallback vía pseudo-terminal `python3` `pty`), valida que la frase nueva coincida con la del paquete actual (salvo rotación explícita), impide perder archivos accidentalmente al recifrar (`comm -23`), verifica el archivo cifrado descifrándolo de vuelta, guarda respaldo en `~/.cache/ravn-piloto/secrets-backups` y hace `mv` atómico. Instala un `trap EXIT` común para limpiar temporales registrados con `lf_registrar`.
-- **Quién lo invoca:** Cargada con `source` por `desbloquear-secretos.sh`, `cifrar-secretos.sh` y `recifrar-interactivo.sh`.
-- **A quién llama:** `age`, `age-plugin-batchpass` (opcional), `python3`, `tar`.
-- **Variables de entorno soportadas:**
-  - `AGE_PASSPHRASE`: frase maestra no interactiva (vacía = error).
-  - `AGE_PASSPHRASE_ACTUAL`: frase actual cuando se rota contraseña sin terminal.
-  - `RECIFRAR_NUEVA_CLAVE=1`: autoriza rotación deliberada de contraseña.
-  - `RECIFRAR_PERMITIR_PERDIDA=1`: permite que el nuevo paquete tenga menos entradas que el actual.
-  - `LF_SIN_BATCHPASS=1`: fuerza el camino de respaldo con `python3 pty`.
-  - `XDG_CACHE_HOME`: base para `ravn-piloto/secrets-backups`.
-
-#### `scripts/secrets/desbloquear-secretos.sh` (~335 líneas)
-- **Qué hace:** Descifra `secrets.tar.gz.age` en RAM (`/dev/shm`), aprovisiona `/etc/rclone/rclone.conf` + variables globales (`20-rclone.{conf,sh}`, `rclone.fish`), reparte `.ssh` (con `allowed_signers`), `~/.config/gh/`, `~/.config/git/` (generando `config` con firma SSH) y enlace de rclone a `/home/*` y `/etc/skel`, restaura `.gnupg`, `keyrings`, `ticktick-cli` y `.grokbot` en el usuario admin y corre smoke tests (`rclone listremotes`, `gh auth status`, `git config`). Con `--export-staging` extrae todo a un directorio para editarlo y salir sin tocar el sistema.
-- **Quién lo invoca:** `make secrets` (`make/secrets.mk`), `onboard-machine.sh` (si falta `gh auth`), `converge-workstation.sh` (Capa 01) o manual.
-- **A quién llama:** `source lib-frase.sh`, `age`, `tar`, `pacman` (si falta `age`), `rclone`, `gh`, `git`.
-- **Flags / argumentos:**
-  - `--export-staging [DIR]`: exporta el contenido descifrado a `DIR` (default `/tmp/staging-secrets`) para mantenimiento.
-  - `[ARCHIVO_AGE]`: ruta opcional al paquete cifrado (default `scripts/secrets/secrets.tar.gz.age`).
-  - `-h`, `--help`.
-- **Variables de entorno:** `AGE_PASSPHRASE` (vía `lib-frase.sh`), `SUDO_USER`, `USER`.
-
-#### `scripts/secrets/cifrar-secretos.sh` (~50 líneas)
-- **Qué hace:** Empaqueta y cifra un directorio de staging en `secrets.tar.gz.age` delegando en `cifrar_paquete_seguro` de `lib-frase.sh` y asegurando permisos `600` sobre el archivo resultante.
-- **Quién lo invoca:** `make lock-secrets` (`make/secrets.mk`) o manual.
-- **A quién llama:** `source lib-frase.sh` (`cifrar_paquete_seguro`), `pacman` (si falta `age`).
-- **Argumentos / env vars:** `[DIRECTORIO_SECRETOS]` (default `/tmp/staging-secrets`), `[SALIDA_AGE]` (default `scripts/secrets/secrets.tar.gz.age`). Hereda todas las env vars de `lib-frase.sh`.
-
-#### `scripts/secrets/recifrar-interactivo.sh` (~65 líneas)
-- **Qué hace:** Envoltorio interactivo de `cifrar_paquete_seguro`: lista los archivos detectados en el directorio de staging antes de cifrar y, al terminar con éxito, ofrece eliminar el directorio temporal de staging.
-- **Quién lo invoca:** Manual (recomendado al final de `desbloquear-secretos.sh --export-staging`).
-- **A quién llama:** `source lib-frase.sh` (`cifrar_paquete_seguro`).
-- **Argumentos / env vars:** `[DIRECTORIO_SECRETOS]` (default `/tmp/staging-secrets`), `[SALIDA_AGE]` (default `scripts/secrets/secrets.tar.gz.age`). Env var propia: `RECIFRAR_BORRAR_STAGING` (`s`/`y` o `n`, default `n` sin terminal), más todas las de `lib-frase.sh`.
-
-#### `scripts/secrets/probar-descifrado.sh` (~76 líneas)
-- **Qué hace:** Verifica de forma interactiva y 100% en RAM (`/dev/shm`) que la contraseña maestra descifra `secrets.tar.gz.age`, que el `.tar.gz` es íntegro y lista si están presentes los 7 componentes clave (`rclone/rclone.conf`, `.ssh/id_ed25519`, `git/config`, `gh/hosts.yml`, `.gnupg`, `ticktick-cli`, `keyrings`) sin tocar el sistema.
-- **Quién lo invoca:** `make test-secrets` (`make/secrets.mk`) o manual.
-- **A quién llama:** `age -d`, `tar -tzf`.
-- **Argumentos / env vars:** `[ARCHIVO_AGE]` (default `scripts/secrets/secrets.tar.gz.age`). Sin flags ni variables de entorno.
-
-#### `scripts/secrets/sync-arch-package-secrets.sh` (~100 líneas)
-- **Qué hace:** Sincroniza los secretos `GPG_PRIVATE_KEY` y `GPG_PASSPHRASE` de GitHub Actions desde `robert-flo/ravn-trio-arch` hacia un repositorio destino (default `robert-flo/ravn-git-bare-clone-arch`) publicando una rama efímera con un workflow temporal que los lee en Actions y los carga con `gh secret set`; al terminar (en `trap EXIT`) borra la rama remota y el clon temporal.
-- **Quién lo invoca:** Manual.
-- **A quién llama:** `gh` (`auth token`, `api`, `run list`, `run watch`, `secret list`), `git`.
-- **Argumentos / env vars:** `[TARGET_REPO]` (default `robert-flo/ravn-git-bare-clone-arch`). Sin flags ni env vars propias (usa la sesión activa de `gh`).
+La suite `age` y `sync-arch-package-secrets.sh` viven en el dúo [`haku-os/aur-secrets`](https://github.com/haku-os/aur-secrets) / [`haku-os/aur-secrets-arch`](https://github.com/haku-os/aur-secrets-arch). El bundle cifrado está en el repo privado `rf-2027/haku-secrets`. Este mapa ya no documenta una copia local.
 
 ---
 
@@ -529,9 +458,6 @@ Las carpetas `/z`, `/opt/android-sdk` y `/z/android-projects` las crea el dúo [
 | `make regen-test-users` | `make/install.mk` | `sudo ./scripts/omarchy-onboarding/regen-user.sh --test-users` (`DRY_RUN=1` ejecuta `--dry-run` sin `sudo`) |
 | `make audit` | `make/install.mk` | `sudo ./scripts/omarchy-onboarding/converge-workstation.sh --dry-run` |
 | `make test-idempotence` | `make/install.mk` | `sudo ./scripts/omarchy-onboarding/ci-idempotencia.sh` |
-| `make secrets` | `make/secrets.mk` | `./scripts/secrets/desbloquear-secretos.sh` |
-| `make lock-secrets` | `make/secrets.mk` | `./scripts/secrets/cifrar-secretos.sh` |
-| `make test-secrets` | `make/secrets.mk` | `./scripts/secrets/probar-descifrado.sh` |
 | `make forks` | `make/forks.mk` | `forkhub status` |
 | `make forks-audit` | `make/forks.mk` | `./scripts/forkhub/auditar-forks.sh` *(archivo ausente hoy)* |
 | `make forks-sync` | `make/forks.mk` | `forkhub sync` *(subcomando inexistente hoy; usar `sync-upstream` o `update`)* |
