@@ -56,23 +56,10 @@ scripts/
 │       ├── forkhub.service                   (9 lín.)   Ejecuta /usr/local/bin/forkhub update --all
 │       └── forkhub.timer                     (10 lín.)  Diario 04:30 con RandomizedDelaySec=1800
 │
-├── sync-stack/                               Scripts individuales de respaldo /z-drive, watcher, barra QML y transferencias
-│   ├── instalar.sh                           (172 lín.)  Instalador manual de la suite en /usr/local/bin y systemd
-│   ├── sync-all                              (187 lín.)  Orquestador que encadena los 4 sync-* (con --poweroff y --replica)
-│   ├── sync-tries                            (532 lín.)  Sync de /z-drive/tries + bóveda + GitHub SSoT + Btrfs
-│   ├── sync-tries-watcher                    (48 lín.)   Demonio inotifywait con debounce de 5 min -> sync-tries
-│   ├── sync-vaughan                          (252 lín.)  Sync híbrido de /z-drive/vaughan (Cloud SSoT + Btrfs)
-│   ├── sync-idalia                           (188 lín.)  Sync Master/Hija de /z-drive/idalia <-> gdrive:Idalia
-│   ├── sync-uploads-gracie                   (156 lín.)  Sync Master/Hija de /z-drive/uploads-gracie <-> gdrive:Uploads-Gracie
-│   ├── sync-status                           (250 lín.)  Dashboard unificado en terminal del estado de /z-drive
+├── sync-stack/                               Solo widgets Quickshell de barra (el motor de sync vive en haku-os/aur-synchub)
 │   ├── sync-hub-bar                          (148 lín.)  Salida JSON de estado para el widget de barra Quickshell
 │   ├── sync-hub.qml                          (239 lín.)  Módulo QML para barra Omarchy (idéntico a sync-tries.qml)
-│   ├── sync-tries.qml                        (239 lín.)  Módulo QML para barra Omarchy (idéntico a sync-hub.qml)
-│   ├── exclusiones.txt                       (55 lín.)   Patrones de exclusión para rsync/rclone
-│   ├── upload-moved-gdrive                   (66 lín.)   Subida dedicada de ~/MOVED_4 -> gdrive:MOVED_4
-│   ├── upload-moved-shutdown-supervisor      (88 lín.)   Supervisor que vigila upload-moved3-gdrive.service y apaga al terminar
-│   ├── watch-moved                           (9 lín.)    tail -f sobre /tmp/rclone-moved4.log
-│   └── systemd/                              (9 unidades: sync-{tries,vaughan,idalia,uploads-gracie}.{service,timer}, sync-tries-watcher.service; rclone-gdrive-mount vive en haku-os/aur-synchub-arch)
+│   └── sync-tries.qml                        (239 lín.)  Módulo QML para barra Omarchy (idéntico a sync-hub.qml)
 │
 ├── secrets/                                  Cifrado/descifrado seguro de secretos del sistema (age) y sync GPG CI
 │   ├── lib-frase.sh                          (266 lín.)  Librería compartida (source) para manejo seguro de passphrase
