@@ -23,9 +23,8 @@ Este directorio contiene los módulos, asistentes y herramientas operativas suby
 * **`cifrar-secretos.sh`**: Empaqueta y recifra el bundle en `scripts/secrets/secrets.tar.gz.age`. Expuesto vía `make lock-secrets`.
 * **`probar-descifrado.sh`**: Valida que el paquete cifrado sea legible con la frase de paso. Expuesto vía `make test-secrets`.
 
-### 3. `scripts/forkhub/`
-* **`forkhub`**: CLI de auditoría y sincronización de los 15 repositorios de la flota de forks. Expuesto vía `make forks` y `make forks-sync`.
-* **`auditar-forks.sh`**: Comprueba el estado upstream contra la GitHub API. Expuesto vía `make forks-audit`.
+### 3. `scripts/forkhub/` (retirado)
+* Migrado al dúo `forkhub` (`haku-os/aur-forkhub` + `haku-os/aur-forkhub-arch`). El CLI y sus 19 definiciones viven en `/usr/bin/forkhub` y `/etc/forkhub/repos.d/*.conf`.
 
 ### 4. `scripts/sync-stack/` (retirado)
 * Los ejecutables de sincronización se mudaron al dúo `synchub` (`haku-os/aur-synchub`). Aquí solo quedan `sync-hub-bar`, `sync-hub.qml` y `sync-tries.qml` (widget de barra de Quickshell).

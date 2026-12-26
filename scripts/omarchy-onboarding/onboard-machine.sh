@@ -562,40 +562,7 @@ else
   log_ok "[✓] ya GitHub CLI está autenticado para '$INVOKING_USER'."
 fi
 
-# 0.2 Despliegue declarativo de /etc/forkhub/repos.d/*.conf
-if [[ -d "$FORKHUB_REPO_CONFS" ]]; then
-  shopt -s nullglob
-  fk_confs=("$FORKHUB_REPO_CONFS"/*.conf)
-  shopt -u nullglob
-
-  fk_drift=false
-  for fc in "${fk_confs[@]}"; do
-    dest_fc="${FORKHUB_SYS_DIR}/$(basename "$fc")"
-    if [[ ! -f "$dest_fc" ]] || ! cmp -s "$fc" "$dest_fc"; then
-      fk_drift=true
-      break
-    fi
-  done
-
-  if [[ "$fk_drift" == false ]]; then
-    log_ok "[✓] ya las definiciones de flota en $FORKHUB_SYS_DIR están actualizadas."
-  else
-    log_change "[CAMBIO] Sincronizando definiciones de flota en $FORKHUB_SYS_DIR..."
-    CHANGES=$((CHANGES + 1))
-    if [[ "$DRY_RUN" == true ]]; then
-      run install -d -o root -g wheel -m 0775 "$FORKHUB_SYS_DIR"
-      run cp -f "$FORKHUB_REPO_CONFS/"*.conf "$FORKHUB_SYS_DIR/"
-    else
-      install -d -o root -g wheel -m 0775 "$FORKHUB_SYS_DIR"
-      for fc in "${fk_confs[@]}"; do
-        dest_fc="${FORKHUB_SYS_DIR}/$(basename "$fc")"
-        if [[ ! -f "$dest_fc" ]] || ! cmp -s "$fc" "$dest_fc"; then
-          install -o root -g wheel -m 0664 "$fc" "$dest_fc"
-        fi
-      done
-    fi
-  fi
-fi
+# 0.2 Definiciones de flota gestionadas por el paquete `forkhub` (haku-os/aur-forkhub).
 
 # 0.3 Auditoría y sincronización previa de forks contra upstream
 # (gh ya quedó autenticado por git-setup en 0.2, o ya lo estaba).
