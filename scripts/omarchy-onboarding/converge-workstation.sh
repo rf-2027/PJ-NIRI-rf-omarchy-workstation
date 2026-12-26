@@ -580,15 +580,8 @@ if [[ ! -f /usr/share/backgrounds/wallhaven-rq6yqm.jpg ]]; then
   run curl -sL -o /usr/share/backgrounds/wallhaven-rq6yqm.jpg https://w.wallhaven.cc/full/rq/wallhaven-rq6yqm.jpg || true
 fi
 
-# Suite vieja de sync (el dúo de synchub instala rclone, fuse, synchub y el montaje)
-for sh_bin in sync-all sync-hub-bar sync-idalia sync-status sync-tries sync-vaughan sync-tries-watcher sync-uploads-gracie upload-moved-gdrive upload-moved-shutdown-supervisor watch-moved; do
-  install_sys_file "/usr/local/bin/${sh_bin}" "0755" "root:root"
-done
-for sh_unit in sync-idalia.service sync-idalia.timer sync-tries.service sync-tries.timer sync-tries-watcher.service \
-               sync-vaughan.service sync-vaughan.timer \
-               sync-uploads-gracie.service sync-uploads-gracie.timer; do
-  install_sys_file "/etc/systemd/system/${sh_unit}" "0644" "root:root"
-done
+# Widget de barra Quickshell (se preserva hasta el slice de Clavis)
+install_sys_file "/usr/local/bin/sync-hub-bar" "0755" "root:root"
 
 # ==============================================================================
 # CAPA 03: Paquetes [omarchy-personal], Toolchain Global, Fuentes y Android
@@ -1312,8 +1305,6 @@ if [[ "$DRY_RUN" == false ]]; then
   systemctl daemon-reload
   SYSTEMD_UNITS=(
     forkhub.timer niri-update.timer
-    sync-tries-watcher.service
-    sync-tries.timer sync-vaughan.timer sync-idalia.timer sync-uploads-gracie.timer
   )
   # vpn-update.timer deshabilitado a propósito hasta configurar una suscripción
   # (`vpn sub add URL`); sin ella el servicio falla cada 6 h. Descomentar al configurarla.
