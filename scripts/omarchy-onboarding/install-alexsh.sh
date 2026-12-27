@@ -12,10 +12,10 @@
 #   - En re-ejecuciones sobre una cuenta existente, NUNCA borra /home/alexsh
 #     salvo que se pase explícitamente --wipe (y nunca si hay sesión activa).
 #   - Instala el 100% de la experiencia del autor: paquetes repo/AUR sin
-#     conflictos, stack hyprland-git + hyprlock-git + omarchy-hyprland-titlebars-git
-#     (en 2 etapas solo si falta), plugin cursorshape, 13 symlinks + hardware.lua
-#     con TZ, iconos Suru++-Asprómauros, releases v1.0 (pixel-art + 1080p/4K),
-#     Codex + Claude Code (statuslines + pets), helper VPN (inactivo), SDDM Rice
+#     conflictos, Hyprland estable (el que trae Omarchy) + titlebars,
+#     plugin cursorshape, 13 symlinks + hardware.lua con TZ, iconos
+#     Suru++-Asprómauros, releases v1.0 (pixel-art + 1080p/4K), Codex +
+#     Claude Code (statuslines + pets), helper VPN (inactivo), SDDM Rice
 #     canónico y definición forkhub (adr0024).
 # ==============================================================================
 
@@ -87,7 +87,7 @@ Uso:
 
 Opciones:
   -n, --dry-run    Simula y audita sin modificar el sistema
-  --skip-builds    Omite la compilación AUR del stack hyprland-git si faltara
+  --skip-builds    Omite compilaciones AUR opcionales (p. ej. titlebars fallback) si faltaran
   --wipe           Elimina y recrea /home/alexsh vacío (sin /etc/skel, preservando UID/GID) antes de instalar
   -f, --force      Omite confirmación interactiva [s/N] al usar --wipe (equivalente a FORCE=1)
   --embedded       Modo invocado desde converge-workstation.sh (omite banner final)
@@ -374,80 +374,36 @@ else
   log_ok "[✓] ya los paquetes AUR de '${TARGET_USER}' (mpvpaper, maplemono-ttf, elio-bin) están instalados."
 fi
 
-# Stack hyprland-git + hyprlock-git + omarchy-hyprland-titlebars-git
-# Granular: solo recompila/instala lo que falta para evitar rebuilds masivos
-# cuando hyprland-git/hyprlock-git ya están presentes.
+# Stack Hyprland (estable, provisto por Omarchy) + titlebars
+# Se evita reemplazar hyprland/hyprlock por variantes -git: Omarchy ya trae
+# Hyprland estable y compilar el stack -git es costoso/riesgoso.
 if [[ "$SKIP_BUILDS" == false ]]; then
   need_hyprland_core=false
   need_titlebars=false
-  pacman -Q hyprland-git hyprlock-git >/dev/null 2>&1 || need_hyprland_core=true
-  # El -git aporta headers (/usr/include/hyprland); titlebars se recompila contra ellos.
-  [[ -f /usr/include/hyprland/src/ipc/s1/S1.hpp ]] || need_hyprland_core=true
-  # Aceptar el paquete estable si ya está instalado: hyprland-git provee
-  # hyprland=0.57.2 y satisface su dependencia. Solo compilar la variante
+  pacman -Q hyprland >/dev/null 2>&1 || pacman -Q hyprland-git >/dev/null 2>&1 || need_hyprland_core=true
+  pacman -Q hyprlock >/dev/null 2>&1 || pacman -Q hyprlock-git >/dev/null 2>&1 || need_hyprland_core=true
+  # Aceptar el paquete estable si ya está instalado. Solo compilar la variante
   # -git cuando no haya ningún titlebars instalado.
-  if ! pacman -Q omarchy-hyprland-titlebars-git >/dev/null 2>&1      && ! pacman -Q omarchy-hyprland-titlebars >/dev/null 2>&1; then
+  if ! pacman -Q omarchy-hyprland-titlebars-git >/dev/null 2>&1 \
+    && ! pacman -Q omarchy-hyprland-titlebars >/dev/null 2>&1; then
     need_titlebars=true
   fi
 
   if [[ "$need_hyprland_core" == false && "$need_titlebars" == false ]]; then
-    log_ok "[✓] ya el stack hyprland-git + hyprlock-git + omarchy-hyprland-titlebars-git está instalado."
+    log_ok "[✓] ya el stack Hyprland + omarchy-hyprland-titlebars está instalado."
   else
-    if [[ "$DRY_RUN" == false ]]; then
-      if ! command -v yay >/dev/null 2>&1; then
-        log_err "Se requiere 'yay' para compilar el stack hyprland-git."
-        exit 1
-      fi
-    fi
-
-    # Etapa 1/2: librerías + core hyprland-git/hyprlock-git (solo si faltan)
+    # Etapa 1: asegurar hyprland/hyprlock estables (Omarchy los provee por defecto)
     if [[ "$need_hyprland_core" == true ]]; then
-      log_change "[CAMBIO] Instalando stack hyprland-git + hyprlock-git (librerías -git)..."
+      log_change "[CAMBIO] Instalando hyprland + hyprlock (estable, Omarchy)..."
       CHANGES=$((CHANGES + 1))
-      if [[ "$DRY_RUN" == false ]]; then
-        # Snapshot Btrfs preventivo si snapper está configurado
-        if command -v snapper >/dev/null 2>&1 && snapper list-configs 2>/dev/null | awk '{print $1}' | grep -qx root; then
-          snapper create -d "pre hyprland-git (install-alexsh)" || true
-        fi
-
-        # Retirar solo las librerías estables instaladas que colisionan con -git
-        stable_conflicts=()
-        for spkg in hyprutils hyprlang hyprgraphics hyprcursor aquamarine hyprland-guiutils hyprwire hyprtoolkit; do
-          # `pacman -Qq` también resuelve Provides (p. ej. hyprutils imprime
-          # hyprutils-git). Solo se retira el paquete realmente instalado, no
-          # el nombre estable cuando proviene una variante -git.
-          if pacman -Qq "$spkg" 2>/dev/null | grep -qx "$spkg"; then
-            stable_conflicts+=("$spkg")
-          fi
-        done
-        if [[ ${#stable_conflicts[@]} -gt 0 ]]; then
-          pacman -Rdd --noconfirm "${stable_conflicts[@]}"
-        fi
-
-        # Compilar e instalar librerías -git en orden limpio
-        git_libs=(
-          hyprland-protocols-git hyprwayland-scanner-git udis86-git
-          hyprutils-git hyprlang-git hyprgraphics-git hyprtoolkit-git
-          hyprwire-git hyprcursor-git hyprland-guiutils-git aquamarine-git
-        )
-        sudo -u "$AUR_BUILDER" -H yay -S --needed --noconfirm "${git_libs[@]}"
-
-        # Reemplazar hyprland y hyprlock estables por sus variantes -git
-        for core_pkg in hyprland hyprlock; do
-          if pacman -Qq "$core_pkg" 2>/dev/null | grep -qx "$core_pkg"; then
-            pacman -Rdd --noconfirm "$core_pkg"
-          fi
-        done
-        sudo -u "$AUR_BUILDER" -H yay -S --needed --noconfirm hyprland-git hyprlock-git
-      fi
+      run pacman -S --needed --noconfirm hyprland hyprlock
     else
-      log_ok "[✓] ya hyprland-git + hyprlock-git están instalados; se omite recompilación de librerías -git."
+      log_ok "[✓] ya hyprland + hyprlock están instalados; se omite recompilación -git."
     fi
 
-    # Etapa 3: instalar titlebars.
-    # Preferir el paquete estable de omarchy cuando es resoluble (hyprland-git
-    # provee hyprland=0.57.2 y satisface su dep), evitando recompilar contra la
-    # API rolling de hyprland-git (el plugin upstream suele romper con headers git).
+    # Etapa 2: instalar titlebars.
+    # Preferir el paquete estable de Omarchy; solo compilar variante -git
+    # como fallback cuando el estable no esté disponible.
     if [[ "$need_titlebars" == true ]]; then
       log_change "[CAMBIO] Instalando omarchy-hyprland-titlebars..."
       CHANGES=$((CHANGES + 1))
