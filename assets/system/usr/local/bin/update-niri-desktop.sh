@@ -24,7 +24,8 @@ echo "================================================================"
 # 1. Actualizar niri-edge
 if [ -d "$SRC_DIR/niri-edge" ]; then
     echo ">> [1/7] Actualizando niri-edge..."
-    as_builder "cd '$SRC_DIR/niri-edge' && { git fetch origin && git merge --ff-only '@{u}'; } || echo 'Advertencia: no se pudo actualizar; se compila la versión local' && cargo build --release"
+    as_builder "cd '$SRC_DIR/niri-edge' && { git fetch origin && git merge --ff-only '@{u}'; } || echo 'Advertencia: no se pudo actualizar; se compila la versión local'"
+    /usr/local/bin/pj-niri-cargo-build.sh --src-dir "$SRC_DIR/niri-edge" --build-user "$BUILD_USER"
     install -Dm755 "$SRC_DIR/niri-edge/target/release/niri" /usr/local/bin/niri
 fi
 

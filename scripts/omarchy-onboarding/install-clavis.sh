@@ -520,6 +520,10 @@ if ! git -C / config --system --get-all safe.directory 2>/dev/null | grep -qxF "
 fi
 
 if [[ "$SKIP_BUILDS" == false ]]; then
+  # Helper de compilación de niri-edge con parche de compatibilidad frente a
+  # libdisplay-info >= 0.4.0 (espejo en assets/system/).
+  install_sys_file "/usr/local/bin/pj-niri-cargo-build.sh" "0755" "root:root"
+
   # 4.1 niri-edge
   clone_or_update_fork "niri-edge" "https://github.com/rf-2027/PJ-NIRI-fo-niri-edge.git" "personal" "https://github.com/StatIndet/niri-edge.git" || true
   if [[ ! -x /usr/local/bin/niri ]]; then
@@ -528,7 +532,7 @@ if [[ "$SKIP_BUILDS" == false ]]; then
     if [[ "$DRY_RUN" == false && -d "${BUILD_DIR}/niri-edge" ]]; then
       (
         cd "${BUILD_DIR}/niri-edge"
-        sudo -u "$BUILD_USER" -H env CARGO_NET_GIT_FETCH_WITH_CLI=true cargo build --release
+        /usr/local/bin/pj-niri-cargo-build.sh --src-dir "${BUILD_DIR}/niri-edge" --build-user "$BUILD_USER"
         install -Dm755 target/release/niri /usr/local/bin/niri
         ln -sf /usr/local/bin/niri /usr/bin/niri
         install -Dm755 resources/niri-session /usr/local/bin/niri-session
