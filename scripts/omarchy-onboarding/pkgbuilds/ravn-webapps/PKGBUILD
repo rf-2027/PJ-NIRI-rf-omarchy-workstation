@@ -2,24 +2,25 @@
 #
 # Rebuild local de ravn-webapps para esta estación de trabajo.
 #
-# ¿Por qué existe este PKGBUILD? Hasta 1.1.8-1 el paquete publicado en
-# [omarchy-personal] incluía usr/share/icons/hicolor/{48x48,256x256}/apps/
-# netflix.png, rutas que también pertenecen a omarchy-settings. pacman aborta
-# la transacción completa con "exists in filesystem (owned by omarchy-settings)"
-# y no es correcto resolverlo con --overwrite: dejaría el mismo archivo
-# registrado en dos paquetes y rompería las actualizaciones futuras de ambos.
+# ¿Por qué existe este PKGBUILD? El paquete publicado en [omarchy-personal]
+# incluye iconos que ya pertenecen a otros paquetes de [omarchy]:
+#   - hasta 1.1.8-1: usr/share/icons/hicolor/{48x48,256x256}/apps/netflix.png
+#     (propiedad de omarchy-settings);
+#   - desde 1.1.17-1: usr/share/icons/hicolor/{48x48,256x256}/apps/opencode.png
+#     (propiedad de opencode-desktop, Omarchy 4.6 / quattro).
+# pacman aborta la transacción completa con "exists in filesystem (owned by ...)"
+# y no es correcto resolverlo con --overwrite: dejaría la misma ruta registrada
+# en dos paquetes y rompería las actualizaciones futuras de ambos.
 #
-# Upstream v1.1.9 (robert-flo/ravn-webapps#11) ya no empaqueta esos iconos; el
-# lanzador Netflix.desktop usa Icon=netflix y omarchy-settings provee el icono.
-# converge-workstation.sh prefiere el repo cuando sirve >= 1.1.9 y solo cae a
-# este PKGBUILD si el repo aún publica la receta rota. El `rm -f` final queda
-# como defensa por si una fuente futura reintroduce los iconos.
+# Este PKGBUILD toma el release canónico v1.1.17 y elimina únicamente esos
+# iconos duplicados; los lanzadores .desktop siguen funcionando porque los
+# iconos los aportan omarchy-settings / opencode-desktop.
 pkgname=ravn-webapps
-pkgver=1.1.9
-pkgrel=1
+pkgver=1.1.17
+pkgrel=2
 pkgdesc='Universal web application launchers, icons and runtime launcher for the RaVN workstation'
 arch=('any')
-url='https://github.com/robert-flo/ravn-webapps'
+url='https://github.com/rf-2027/ravn-webapps'
 license=('MIT')
 options=('!debug')
 depends=('bash' 'hicolor-icon-theme')
@@ -34,15 +35,17 @@ source=(
   "${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz"
 )
 sha256sums=(
-  '83284dc76ae9c23ca89b62afaaa7cf43883d58321d7b299d81ab77915b1f79d6'
+  'edc0c1bc03dc1cd6051650eaceef0186e479567cd8c0e5cdd0020d00c9d5cc09'
 )
 
 package() {
   cd "${srcdir}/${pkgname}-${pkgver}"
   make DESTDIR="${pkgdir}" install
 
-  # Rutas ya provistas por omarchy-settings: no duplicar su propiedad.
+  # Rutas provistas por omarchy-settings y opencode-desktop: no duplicar propiedad.
   rm -f \
     "${pkgdir}/usr/share/icons/hicolor/48x48/apps/netflix.png" \
-    "${pkgdir}/usr/share/icons/hicolor/256x256/apps/netflix.png"
+    "${pkgdir}/usr/share/icons/hicolor/256x256/apps/netflix.png" \
+    "${pkgdir}/usr/share/icons/hicolor/48x48/apps/opencode.png" \
+    "${pkgdir}/usr/share/icons/hicolor/256x256/apps/opencode.png"
 }

@@ -787,50 +787,35 @@ for pkg in "${PERSONAL_PKGS[@]}" "${OFFICIAL_PKGS[@]}"; do
   fi
 done
 
-# Verificar si herdr tiene upgrade disponible en [omarchy-personal]
-if pacman -Qu herdr >/dev/null 2>&1; then
-  MISSING_PKGS+=("herdr")
-fi
-
-if [[ ${#MISSING_PKGS[@]} -gt 0 ]]; then
-  log_change "[CAMBIO] Instalando ${#MISSING_PKGS[@]} paquetes faltantes vía pacman (${MISSING_PKGS[*]})..."
-  CHANGES=$((CHANGES + 1))
-  run pacman -S --needed --noconfirm "${MISSING_PKGS[@]}"
-else
-  log_ok "[✓] ya todos los paquetes de [omarchy-personal] y el Toolchain oficial están instalados."
-fi
-
-# ravn-webapps: hasta 1.1.8-1 el paquete publicado en [omarchy-personal]
-# incluía usr/share/icons/hicolor/{48x48,256x256}/apps/netflix.png, rutas que
-# ya pertenecen a omarchy-settings; pacman abortaba la transacción completa con
-# "exists in filesystem". Upstream v1.1.9 dejó de empaquetar esos dos iconos
-# (el .desktop conserva Icon=netflix y el icono lo aporta omarchy-settings).
-# Por eso se prefiere el repo cuando sirve >= 1.1.9; solo si aún sirve la
-# receta rota se compila el PKGBUILD vendorizado, que además elimina los
-# iconos por defensa. --overwrite no es opción: dejaría la misma ruta
-# registrada en dos paquetes y rompería las actualizaciones futuras de ambos.
+# ravn-webapps: el paquete publicado en [omarchy-personal] incluye iconos que
+# ya pertenecen a paquetes de [omarchy] (netflix.png de omarchy-settings hasta
+# 1.1.8-1; opencode.png de opencode-desktop desde 1.1.17-1). pacman aborta la
+# transacción completa con "exists in filesystem (owned by ...)" y --overwrite
+# no es opción: dejaría la misma ruta registrada en dos paquetes y rompería
+# actualizaciones futuras. Se resuelve ANTES de la transacción de MISSING_PKGS
+# compilando el PKGBUILD vendorizado, que retira solo esos iconos duplicados.
 RAVN_WEBAPPS_MIN_VERSION="1.1.9"
 RAVN_WEBAPPS_PKGBUILD_DIR="${SCRIPT_DIR}/pkgbuilds/ravn-webapps"
 ravn_repo_ver="$(pacman -Si ravn-webapps 2>/dev/null | awk -F': *' '/^Version/{print $2; exit}' || true)"
 ravn_installed_ver="$(pacman -Q ravn-webapps 2>/dev/null | awk '{print $2}' || true)"
+ravn_has_colliding_icons=false
+if pacman -Qlq ravn-webapps 2>/dev/null | grep -qE '/apps/(netflix|opencode)\.png$'; then
+  ravn_has_colliding_icons=true
+fi
 
+ravn_repo_usable=false
 if [[ -n "$ravn_repo_ver" ]] && (( $(vercmp "$ravn_repo_ver" "$RAVN_WEBAPPS_MIN_VERSION") >= 0 )); then
-  if [[ -z "$ravn_installed_ver" ]] || (( $(vercmp "$ravn_installed_ver" "$ravn_repo_ver") < 0 )); then
-    log_change "[CAMBIO] Instalando/actualizando ravn-webapps a ${ravn_repo_ver} desde [omarchy-personal]..."
-    CHANGES=$((CHANGES + 1))
-    run pacman -S --needed --noconfirm ravn-webapps
-  elif pacman -Qlq ravn-webapps 2>/dev/null | grep -q '/netflix\.png$'; then
-    # Versión corregida en el repo pero lo instalado aún trae los iconos (build
-    # local con el mismo pkgver): reinstalar explícitamente desde el repo.
-    log_change "[CAMBIO] Reinstalando ravn-webapps ${ravn_repo_ver} desde [omarchy-personal] sin iconos duplicados..."
-    CHANGES=$((CHANGES + 1))
-    run pacman -S --noconfirm ravn-webapps
+  ravn_repo_usable=true
+fi
+
+if [[ "$ravn_has_colliding_icons" == true || "$ravn_repo_usable" == false || -z "$ravn_installed_ver" ]]; then
+  if [[ "$ravn_has_colliding_icons" == true ]]; then
+    log_change "[CAMBIO] Reconstruyendo ravn-webapps sin iconos en colisión (netflix.png / opencode.png)..."
+  elif [[ "$ravn_repo_usable" == false ]]; then
+    log_change "[CAMBIO] Compilando ravn-webapps parcheado (repo aún sin ${RAVN_WEBAPPS_MIN_VERSION})..."
   else
-    log_ok "[✓] ya ravn-webapps ${ravn_installed_ver} viene de [omarchy-personal] sin colisión de iconos."
+    log_change "[CAMBIO] Instalando ravn-webapps parcheado desde PKGBUILD vendorizado..."
   fi
-elif ! pacman -Qq ravn-webapps >/dev/null 2>&1 \
-     || pacman -Qlq ravn-webapps 2>/dev/null | grep -q '/netflix\.png$'; then
-  log_change "[CAMBIO] Compilando e instalando ravn-webapps sin iconos duplicados de omarchy-settings (repo aún sin ${RAVN_WEBAPPS_MIN_VERSION})..."
   CHANGES=$((CHANGES + 1))
   if [[ "$DRY_RUN" == true ]]; then
     log_change "[DRY-RUN] se compilaría ${RAVN_WEBAPPS_PKGBUILD_DIR}/PKGBUILD y se instalaría con pacman -U."
@@ -851,7 +836,20 @@ elif ! pacman -Qq ravn-webapps >/dev/null 2>&1 \
     rm -rf "$tmp_ravn"
   fi
 else
-  log_ok "[✓] ya ravn-webapps está instalado sin colisión de iconos con omarchy-settings (repo aún sin ${RAVN_WEBAPPS_MIN_VERSION})."
+  log_ok "[✓] ya ravn-webapps ${ravn_installed_ver} está sin colisión de iconos con omarchy-settings / opencode-desktop."
+fi
+
+# Verificar si herdr tiene upgrade disponible en [omarchy-personal]
+if pacman -Qu herdr >/dev/null 2>&1; then
+  MISSING_PKGS+=("herdr")
+fi
+
+if [[ ${#MISSING_PKGS[@]} -gt 0 ]]; then
+  log_change "[CAMBIO] Instalando ${#MISSING_PKGS[@]} paquetes faltantes vía pacman (${MISSING_PKGS[*]})..."
+  CHANGES=$((CHANGES + 1))
+  run pacman -S --needed --noconfirm "${MISSING_PKGS[@]}"
+else
+  log_ok "[✓] ya todos los paquetes de [omarchy-personal] y el Toolchain oficial están instalados."
 fi
 
 # SDDM es obligatorio en esta estación (tema Rice), también en omarchy 4.6
