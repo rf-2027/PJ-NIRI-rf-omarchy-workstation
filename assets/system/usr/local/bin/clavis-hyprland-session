@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Sesión Hyprland vanilla para Clavis Shell (StatIndet/quickshell, rama
+# codex/hyprland). Sin Omarchy y sin dotfiles personales: el compositor lee
+# ~/.config/hypr/hyprland.lua de rf-dotfiles y la shell se descubre por
+# XDG_CONFIG_DIRS en /opt/clavis-hyprland.
+set -euo pipefail
+
+export XDG_CONFIG_DIRS="/opt/clavis-hyprland/etc/xdg:/etc/xdg"
+export QML2_IMPORT_PATH="/opt/clavis-hyprland/lib/qt6/qml:/usr/lib/qt6/qml"
+export XDG_SESSION_TYPE=wayland
+export XDG_SESSION_DESKTOP=Hyprland
+export XDG_CURRENT_DESKTOP=Hyprland
+
+systemctl --user import-environment \
+    XDG_CONFIG_DIRS QML2_IMPORT_PATH XDG_SESSION_TYPE XDG_SESSION_DESKTOP \
+    XDG_CURRENT_DESKTOP 2>/dev/null || true
+
+exec Hyprland --config "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua"

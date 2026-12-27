@@ -40,6 +40,7 @@ Rectangle {
         "niri-classic": "Niri",
         "niri-test": "Niri",
         "niri-upstream": "Niri",
+        "hypr-upstream": "Clavis (Hyprland)",
         "sura": "Niri",
         "nyxuri": "Niri",
         "nyxuri-upstream": "Niri"
