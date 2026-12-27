@@ -1,0 +1,5 @@
+[Unit]
+Description=Clavis in the current Hyprland session
+Documentation=https://github.com/StatIndet/quickshell
+Wants=clavis-hyprland-shell.service clavis-hyprland-clipboard.service
+After=clavis-hyprland-shell.service clavis-hyprland-clipboard.service

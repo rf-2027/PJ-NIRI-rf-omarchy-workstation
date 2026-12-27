@@ -59,6 +59,7 @@ Este repositorio (`PJ-NIRI-rf-omarchy-workstation`) persigue una visión fundame
   - `niri`: Producción de escritorio Wayland bajo Clavis Shell (Quickshell).
   - `niri-classic`: Entorno de escritorio bajo Clavis Shell Classic (rama `personal-classic` congelada con barra clásica de pastillas/pills, banner de perfil y sección device settings restaurados, aislado en `/opt/clavis-classic`; actualizaciones selectivas solo vía cherry-pick manual).
   - `niri-upstream`: Entorno de referencia pura vanilla directo de upstream sin personalizaciones ni reglas locales (desechable, auto-regenerado en login desde `/z/rf-dotfiles/.upstream/` y `/opt/clavis-upstream`).
+  - `hypr-upstream`: Sabor de evaluación de Clavis Shell sobre Hyprland (rama `codex/hyprland` de `StatIndet/quickshell` en `/opt/clavis-hyprland`), sin Omarchy ni dotfiles personales; sesión `Clavis (Hyprland)`. Persistente y protegido del wipe. Ver [[docs/clavis-hyprland|hypr-upstream]].
   - `niri-test` (referenciado también como `sura`): Gemelo idéntico del usuario de producción `niri` para pruebas de escritorio (desechable: se le puede hacer wipe en cualquier momento y se auto-regenera en cada login desde `rf-dotfiles`).
   - `nyxuri`: Entorno de escritorio Wayland bajo Noctalia Shell / Nyxuri Engine (Edge T3 M4, desechable, auto-regenerado en login).
   - `nyxuri-upstream`: Entorno de pruebas y testbench para Nyxuri Edge (desechable, auto-regenerado en login).

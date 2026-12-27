@@ -36,6 +36,7 @@ PROTECTED_USERS=(
     "rollo"
     "niri"
     "niri-classic"
+    "hypr-upstream"
     "guest"
     "sandbox"
 )

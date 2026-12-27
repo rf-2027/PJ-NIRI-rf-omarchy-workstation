@@ -1,0 +1,18 @@
+[Unit]
+Description=Clavis clipboard watcher (Hyprland upstream)
+Documentation=https://github.com/StatIndet/quickshell
+# clavis-clipboard.service de key-cli exige niri.service (Requisite/PartOf);
+# esta copia cuelga del target de Hyprland con el mismo comando.
+PartOf=clavis-hyprland.target
+StartLimitIntervalSec=30
+StartLimitBurst=5
+
+[Service]
+Type=simple
+ExecStart=key clipboard watch
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=5
+
+[Install]
+WantedBy=clavis-hyprland.target

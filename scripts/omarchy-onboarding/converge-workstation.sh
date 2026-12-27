@@ -266,7 +266,7 @@ if [[ -n "$ONLY_USER" ]]; then
   WORKSTATION_USERS=("$ONLY_USER")
   PASSWD_CHECK_USERS=("$ONLY_USER")
 else
-  WORKSTATION_USERS=("niri" "niri-classic" "niri-upstream" "niri-test" "nyxuri" "nyxuri-upstream" "omarchy-test" "hyde" "alexsh")
+  WORKSTATION_USERS=("niri" "niri-classic" "niri-upstream" "hypr-upstream" "niri-test" "nyxuri" "nyxuri-upstream" "omarchy-test" "hyde" "alexsh")
   PASSWD_CHECK_USERS=("${WORKSTATION_USERS[@]}" guest sandbox)
 fi
 REQ_GROUPS="wheel,audio,input,video,kvm,storage,render,adbusers"
@@ -1076,6 +1076,40 @@ if [[ "$SKIP_BUILDS" == false ]]; then
       log_ok "[✓] ya Clavis Shell Upstream (/opt/clavis-upstream) está instalado."
     fi
   fi
+
+  # 4.3.3 Clavis Shell Hyprland (StatIndet/quickshell rama codex/hyprland en /opt/clavis-hyprland)
+  if should_manage_user "hypr-upstream" && [[ -d "$BUILD_DIR/quickshell" ]]; then
+    if [[ ! -d "$BUILD_DIR/quickshell-hyprland" ]]; then
+      log_change "[CAMBIO] Creando worktree quickshell-hyprland (codex/hyprland) en $BUILD_DIR/quickshell-hyprland..."
+      CHANGES=$((CHANGES + 1))
+      if [[ "$DRY_RUN" == false ]]; then
+        sudo -u "$INVOKING_USER" git -C "$BUILD_DIR/quickshell" fetch upstream codex/hyprland 2>/dev/null || true
+        sudo -u "$INVOKING_USER" git -C "$BUILD_DIR/quickshell" worktree add "$BUILD_DIR/quickshell-hyprland" hyprland 2>/dev/null || \
+        sudo -u "$INVOKING_USER" git -C "$BUILD_DIR/quickshell" worktree add -B hyprland "$BUILD_DIR/quickshell-hyprland" FETCH_HEAD
+      fi
+    fi
+
+    if [[ ! -d /opt/clavis-hyprland/lib/qt6/qml ]]; then
+      log_change "[CAMBIO] Compilando e instalando Clavis Shell Hyprland en /opt/clavis-hyprland..."
+      CHANGES=$((CHANGES + 1))
+      if [[ "$DRY_RUN" == false && -d "$BUILD_DIR/quickshell-hyprland" ]]; then
+        (
+          cd "$BUILD_DIR/quickshell-hyprland"
+          sudo -u "$INVOKING_USER" cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_TESTING=OFF \
+            -DCMAKE_INSTALL_PREFIX=/opt/clavis-hyprland \
+            -DCMAKE_INSTALL_LIBDIR=lib \
+            -DCLAVIS_CONFIG_INSTALL_DIR=/opt/clavis-hyprland/etc/xdg/quickshell/clavis \
+            -DPython3_EXECUTABLE=/usr/bin/python3
+          sudo -u "$INVOKING_USER" cmake --build build -j"$(nproc)"
+          cmake --install build
+        )
+      fi
+    else
+      log_ok "[✓] ya Clavis Shell Hyprland (/opt/clavis-hyprland) está instalado."
+    fi
+  fi
 fi
 
 # 4.5 Nyxuri Engine (fork personal + upstream puro) y scripts de actualización
@@ -1114,6 +1148,16 @@ fi
 install_sys_file "/usr/local/bin/update-niri-desktop.sh" "0755" "root:root"
 install_sys_file "/etc/systemd/system/niri-update.service" "0644" "root:root"
 install_sys_file "/etc/systemd/system/niri-update.timer" "0644" "root:root"
+
+# Sesión Hyprland vanilla de Clavis (rama codex/hyprland): el guard del hook
+# arranca clavis-hyprland.target y el target levanta shell y portapapeles.
+if should_manage_user "hypr-upstream"; then
+  install_sys_file "/etc/systemd/user/clavis-hyprland.target" "0644" "root:root"
+  install_sys_file "/etc/systemd/user/clavis-hyprland-shell.service" "0644" "root:root"
+  install_sys_file "/etc/systemd/user/clavis-hyprland-clipboard.service" "0644" "root:root"
+  install_sys_file "/usr/local/bin/clavis-hyprland-session" "0755" "root:root"
+  install_sys_file "/usr/share/wayland-sessions/clavis-hyprland.desktop" "0644" "root:root"
+fi
 
 # Garantizar compatibilidad de comandos CLI para SPlayer-Next (splayer y splayer-next)
 if command -v splayer-next >/dev/null 2>&1 && [[ ! -e /usr/local/bin/splayer ]]; then

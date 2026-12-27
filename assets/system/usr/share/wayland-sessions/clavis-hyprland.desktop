@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Clavis (Hyprland)
+Comment=Clavis Shell de StatIndet/quickshell (rama codex/hyprland) sobre Hyprland sin Omarchy
+Exec=/usr/local/bin/clavis-hyprland-session
+TryExec=/usr/local/bin/clavis-hyprland-session
+Icon=hyprland
+Type=Application
+DesktopNames=Hyprland
