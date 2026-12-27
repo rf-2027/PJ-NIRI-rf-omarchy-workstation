@@ -764,6 +764,16 @@ if pacman -Qq folio >/dev/null 2>&1; then
   run pacman -R --noconfirm folio
 fi
 
+# rf-omaview ([omarchy-personal], Provides=omaview, Conflicts=omaview) es el
+# fork canónico del visor de imágenes; sustituye al omaview de [omarchy].
+# Retirarlo antes evita que pacman aborte la transacción con --noconfirm por
+# "rf-omaview and omaview are in conflict".
+if pacman -Qq omaview >/dev/null 2>&1 && ! pacman -Qq rf-omaview >/dev/null 2>&1; then
+  log_change "[CAMBIO] Retirando omaview: reemplazado por rf-omaview (fork personal)..."
+  CHANGES=$((CHANGES + 1))
+  run pacman -R --noconfirm omaview
+fi
+
 MISSING_PKGS=()
 for pkg in "${PERSONAL_PKGS[@]}" "${OFFICIAL_PKGS[@]}"; do
   # ravn-webapps se resuelve aparte: se prefiere la versión corregida del repo
