@@ -8,7 +8,7 @@ forks: ## [Forkhub] Dashboard de salud y ramas de los 15 repositorios
 	$(EXEC) forkhub status
 
 forks-audit: ## [Forkhub] Audita divergencias y commits contra upstreams oficiales
-	$(EXEC) ./scripts/forkhub/auditar-forks.sh
+	$(EXEC) forkhub upstream
 
 forks-sync: ## [Forkhub] Sincroniza y mergea upstreams respetando directiva ADR 0024
-	$(EXEC) forkhub sync
+	$(EXEC) forkhub sync-upstream --all

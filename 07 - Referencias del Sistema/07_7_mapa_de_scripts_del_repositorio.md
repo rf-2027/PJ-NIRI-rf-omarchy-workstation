@@ -53,7 +53,7 @@ scripts/
 │   ├── forkhub                               (1335 lín.) CLI principal de auditoría, sync upstream y update local
 │   ├── repos.d/                              (20 archivos .conf: 11 clavis, 3 neovim, 2 nyxuri, 2 tools, 1 desktop, 1 omarchy)
 │   └── systemd/
-│       ├── forkhub.service                   (9 lín.)   Ejecuta /usr/local/bin/forkhub update --all
+│       ├── forkhub.service                   (9 lín.)   Ejecuta /usr/bin/forkhub update --all (paquete forkhub)
 │       └── forkhub.timer                     (10 lín.)  Diario 04:30 con RandomizedDelaySec=1800
 │
 ├── sync-stack/                               Solo widgets Quickshell de barra (el motor de sync vive en haku-os/aur-synchub)
@@ -151,8 +151,7 @@ flowchart LR
 
 > [!WARNING]
 > **Desfases visibles hoy en `make/forks.mk`:**
-> * `make forks-audit` intenta ejecutar `./scripts/forkhub/auditar-forks.sh`, pero ese archivo ya no existe en `scripts/forkhub/` (la auditoría contra upstream vive ahora en `forkhub upstream`).
-> * `make forks-sync` llama a `forkhub sync`, pero el enrutador de `scripts/forkhub/forkhub` no reconoce `sync`: sus subcomandos reales son `sync-upstream` (forks contra upstream) y `update` (clones locales).
+> * `make forks-audit` ejecuta `forkhub upstream` y `make forks-sync` ejecuta `forkhub sync-upstream --all` (el binario vive en `/usr/bin/forkhub`, paquete `haku-os/aur-forkhub`).
 
 ### 2. Llamadas Internas y `source` entre Scripts
 
@@ -240,7 +239,7 @@ Al revisar el código línea por línea saltan a la vista estos solapamientos ac
   - **Etapa 2 (bifurcación por rol):** En **PADRE** usa `/z/pj-omarchy` si el dúo de carpetas ya lo clonó (no lo clona onboard), alinea hijos con `proyecto.yml` / `clone-repos.sh`, reconcilia permisos/ACLs/`safe.directory`, crea symlinks `/z/fo-omarchy` y `/z/fork-docs` y activa Modo Live con `omarchy dev link --no-reboot`. En **HIJA** corre `omarchy update`, `omarchy provision user --force`, `omarchy reinstall pkgs` y `omarchy refresh herdr`.
   - **Etapa 3:** Verifica paquetes `omarchy*`, repo `[omarchy-personal]` y `omarchy dev status`. Si se pasó `--full`, encadena `converge-workstation.sh`.
 - **Quién lo invoca:** `make install`, `make install-padre` (`--padre --full`), `make install-hija` (`--hija --full`), `make install-clavis` (`--padre --full --only-user niri`), `ci-idempotencia.sh`, symlink `/usr/local/bin/omarchy-onboard` o manual.
-- **A quién llama:** `scripts/forkhub/forkhub` (`upstream`, `sync-upstream --all`), `scripts/omarchy-onboarding/converge-workstation.sh` (con `--full`, propagando `--only-user`) y `$WORKSPACE_DIR/pj listo` o `clone-repos.sh`. El desbloqueo `age` lo hace el dúo `haku-os/aur-secrets` vía Chezmoi.
+- **A quién llama:** `/usr/bin/forkhub` (`upstream`, `sync-upstream --all`), `workstation-converge` (con `--full`, propagando `--only-user`) y `$WORKSPACE_DIR/pj listo` o `clone-repos.sh`. El desbloqueo `age` lo hace el dúo `haku-os/aur-secrets` vía Chezmoi.
 - **Flags y opciones:**
   - `--padre`, `--dev`: selecciona rol PADRE (si no se pasa rol, pregunta interactivamente `1` o `2`).
   - `--hija`, `--client`, `--hijas`: selecciona rol HIJA.
@@ -302,11 +301,11 @@ Al revisar el código línea por línea saltan a la vista estos solapamientos ac
 
 ---
 
-### 3. `scripts/forkhub/`
+### 3. `scripts/forkhub/` (retirado)
 
-#### `scripts/forkhub/forkhub` (~1335 líneas)
-- **Qué hace:** CLI declarativa para toda la flota de repositorios y forks (20 archivos `.conf` en `repos.d/` o `/etc/forkhub/repos.d/`): consulta el estado local (`status`), audita toda la topología de clones en disco buscando árboles sucios, commits sin push o repos en `/zt` (`audit`), supervisa/poda/sincroniza repos bare en `/z-home-repos/.bare` (`bare`), compara forks contra sus upstreams vía GitHub API (`upstream`), sincroniza forks respetando las estrategias `adr0024`, `rebase-branch`, `ff-only`, `adr013` o congelados `manual`/`frozen`/`none` (`sync-upstream`), actualiza clones locales protegiendo árboles sucios y creando refs de respaldo `refs/forkhub/backup/...` (`update`), y registra/retira definiciones `.conf` (`add`/`remove`).
-- **Quién lo invoca:** `make forks` (`forkhub status`), `make forks-sync` (nota: llama `forkhub sync`, subcomando inexistente hoy), `forkhub.timer` → `forkhub.service` (`/usr/local/bin/forkhub update --all` diario a las 04:30), `onboard-machine.sh` (`upstream` y `sync-upstream --all`), o manual.
+#### `/usr/bin/forkhub` (paquete `forkhub`, `haku-os/aur-forkhub`)
+- **Qué hace:** CLI declarativa para toda la flota de repositorios y forks (19 archivos `.conf` en `/etc/forkhub/repos.d/`): consulta el estado local (`status`), audita toda la topología de clones en disco buscando árboles sucios, commits sin push o repos en `/zt` (`audit`), supervisa/poda/sincroniza repos bare en `/z-home-repos/.bare` (`bare`), compara forks contra sus upstreams vía GitHub API (`upstream`), sincroniza forks respetando las estrategias `adr0024`, `rebase-branch`, `ff-only`, `adr013` o congelados `manual`/`frozen`/`none` (`sync-upstream`), actualiza clones locales protegiendo árboles sucios y creando refs de respaldo `refs/forkhub/backup/...` (`update`), y registra/retira definiciones `.conf` (`add`/`remove`).
+- **Quién lo invoca:** `make forks` (`forkhub status`), `make forks-audit` (`forkhub upstream`), `make forks-sync` (`forkhub sync-upstream --all`), `forkhub.timer` → `forkhub.service` (`/usr/bin/forkhub update --all` diario a las 04:30), `onboard-machine.sh` (`upstream` y `sync-upstream --all`), o manual.
 - **A quién llama:** Ejecuta `eval "$post_update"` si está definido en el `.conf` de cada repo tras actualizarlo; usa `git`, `gh`, `python3` y `notify-send`.
 - **Subcomandos y flags:**
   - `status [--upstream|-u]`: dashboard local (o delega a `upstream`).
@@ -459,8 +458,8 @@ Las carpetas `/z`, `/opt/android-sdk` y `/z/android-projects` las crea el dúo [
 | `make audit` | `make/install.mk` | `sudo ./scripts/omarchy-onboarding/converge-workstation.sh --dry-run` |
 | `make test-idempotence` | `make/install.mk` | `sudo ./scripts/omarchy-onboarding/ci-idempotencia.sh` |
 | `make forks` | `make/forks.mk` | `forkhub status` |
-| `make forks-audit` | `make/forks.mk` | `./scripts/forkhub/auditar-forks.sh` *(archivo ausente hoy)* |
-| `make forks-sync` | `make/forks.mk` | `forkhub sync` *(subcomando inexistente hoy; usar `sync-upstream` o `update`)* |
+| `make forks-audit` | `make/forks.mk` | `forkhub upstream` |
+| `make forks-sync` | `make/forks.mk` | `forkhub sync-upstream --all` |
 | `make sandbox-status` / `sandbox-reset` | `make/sandbox.mk` | `sudo sandbox-btrfs-manager.sh status` / `reset` |
 | `make vault-validate` | `make/quality.mk` | `python3 scripts/validate_vault.py` |
 | `make lint` | `make/quality.mk` | `shellcheck -S error -x` sobre `scripts/**/*.sh` |
