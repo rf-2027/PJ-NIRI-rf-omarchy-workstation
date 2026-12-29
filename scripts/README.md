@@ -18,10 +18,8 @@ Este directorio contiene los módulos, asistentes y herramientas operativas suby
 * **`install-alexsh.sh`**: Instalador integral e idempotente del perfil aislado `alexsh` (`quickshell-dots`), integrado al helper compartido para creación y `--wipe`. Expuesto vía `make install-alexsh`.
 * **`ci-idempotencia.sh`**: Suite de validación de inocuidad e idempotencia estricta. Expuesto vía `make test-idempotence`.
 
-### 2. `scripts/secrets/`
-* **`desbloquear-secretos.sh`**: Desbloquea en `/dev/shm` y aprovisiona claves SSH, Rclone y Git Suite a todos los usuarios. Expuesto vía `make secrets`.
-* **`cifrar-secretos.sh`**: Empaqueta y recifra el bundle en `scripts/secrets/secrets.tar.gz.age`. Expuesto vía `make lock-secrets`.
-* **`probar-descifrado.sh`**: Valida que el paquete cifrado sea legible con la frase de paso. Expuesto vía `make test-secrets`.
+### 2. `scripts/secrets/` (retirado)
+* La suite `age` y el sync GPG de paquetes `*-arch` se mudaron al dúo [`haku-os/aur-secrets`](https://github.com/haku-os/aur-secrets) / [`haku-os/aur-secrets-arch`](https://github.com/haku-os/aur-secrets-arch). El bundle cifrado vive en el repo privado `rf-2027/haku-secrets`; Chezmoi declara el hook en `/z/rf-dotfiles`.
 
 ### 3. `scripts/forkhub/` (retirado)
 * Migrado al dúo `forkhub` (`haku-os/aur-forkhub` + `haku-os/aur-forkhub-arch`). El CLI y sus 19 definiciones viven en `/usr/bin/forkhub` y `/etc/forkhub/repos.d/*.conf`.

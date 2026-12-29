@@ -40,11 +40,6 @@ make test-idempotence # Valida inocuidad e idempotencia estricta en el sistema
 make doctor           # Diagnóstico en 7 fases: Nyxuri, Clavis/key, Display Manager, Java/Android, Sudoers, Chezmoi SSoT y Timers
 make sync-status      # Dashboard en tiempo real de respaldos /z-drive, Google Drive y disco Btrfs
 
-# --- Gestión de Secretos (age) ---
-make secrets          # Desbloquea y aprovisiona secretos en memoria segura (/dev/shm) para todos los perfiles
-make lock-secrets     # Empaqueta y recifra las credenciales del sistema en scripts/secrets/secrets.tar.gz.age
-make test-secrets     # Prueba de verificación de descifrado sin desplegar
-
 # --- Flota de Forks (forkhub) ---
 make forks            # Dashboard de salud y estado local de los 15 repositorios de la flota
 make forks-audit      # Audita divergencias y commits contra upstreams oficiales vía GitHub API
@@ -124,7 +119,6 @@ PJ-NIRI-rf-omarchy-workstation/
 │   ├── 01.3 - Creacion de Usuarios y Cuentas de Sistema.md
 │   ├── 01.4 - Display Manager y Sesiones SDDM (Herald OS).md
 │   ├── 01.5 - Snapshots y Recuperacion con Btrfs.md
-│   ├── 01.6 - Boveda de Secretos y Bootstrap Criptografico (age).md
 │   ├── 01.7 - Usuario Especial Amnesico y Sandbox (guest).md
 │   ├── 01.8 - Usuario Sandbox Btrfs Desechable (sandbox).md
 │   └── 01.9 - Onboarding del Sistema y Repositorio Personal (Modo Padre DEV vs Hija).md
@@ -166,8 +160,7 @@ PJ-NIRI-rf-omarchy-workstation/
 │   ├── omarchy-onboarding/onboard-machine.sh          # Asistente idempotente de onboarding (PADRE / HIJA)
 │   ├── omarchy-onboarding/lib-user-provisioning.sh    # Helper compartido zero-/etc/skel y wipe seguro
 │   ├── omarchy-onboarding/regen-user.sh               # Regeneración explícita (make regen-user / regen-test-users)
-│   ├── forkhub/forkhub                                # CLI de auditoría y sincronización de forks (upstream + local)
-│   └── secrets/desbloquear-secretos.sh                # Bootstrap criptográfico con age
+│   └── forkhub/forkhub                                # CLI de auditoría y sincronización de forks (upstream + local)
 ├── assets/
 │   ├── system/                                        # Espejo exacto de archivos /etc y /usr
 │   └── keys/omarchy-personal-repo.pub.asc             # Clave GPG pública de [omarchy-personal]

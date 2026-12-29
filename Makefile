@@ -23,7 +23,6 @@ endif
 include make/help.mk
 include make/install.mk
 include make/doctor.mk
-include make/secrets.mk
 include make/forks.mk
 include make/sandbox.mk
 include make/quality.mk
