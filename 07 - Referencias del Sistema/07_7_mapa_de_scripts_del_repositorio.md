@@ -104,22 +104,8 @@ scripts/
 ├── guest-sandbox/                            Sesión amnésica volátil en RAM (tmpfs 8G)
 │   └── guest-session-manager.sh              (124 lín.)  Monta tmpfs + /etc/amnesic-skel en login y destruye en logout
 │
-├── sandbox-btrfs/                            Sesión amnésica desechable sobre Btrfs CoW
-│   └── sandbox-btrfs-manager.sh              (106 lín.)  Rollback instantáneo de /home/sandbox desde /home/.sandbox-golden
-│
-└── android-stack/                            Stack Google/Android + carpeta embebida pj-domina-rf-shared_dir
-    ├── install_full_stack.sh                 (307 lín.)  Instalador one-shot de Antigravity, Android Studio, SDK, gcloud y firebase
-    ├── nuevo-usuario.sh                      (170 lín.)  Aprovisiona Bash + Fish + agy/firebase + SDK compartido por usuario
-    ├── setup_other_user.sh                   (61 lín.)   Variante anterior (solo Bash y ANDROID_HOME=$HOME/Android/Sdk)
-    ├── guia_archivos_home_y_comparticion_multi_usuario.md (223 lín.)
-    ├── prompt_agente_instalacion_antigravity_android_studio.md (292 lín.)
-    └── pj-domina-rf-shared_dir/              (carpeta embebida versionada directo en git, sin .gitmodules)
-        ├── shared_dir                        (62 lín.)   CLI instaladora de directorios compartidos 2770 + ACL + watcher + timer
-        ├── helper/common.sh                  (106 lín.)  Librería compartida (validaciones, colores, dependencias)
-        ├── scripts/
-        │   ├── configure_shared_directory.sh (196 lín.)  Motor de creación de permisos, fix_shared_dir_perms.sh y systemd
-        │   └── verify_shared_dir_monitoring.sh (161 lín.) Prueba en vivo del watcher con marcador temporal
-        ├── Makefile + make/{git,docker,aliases}.mk
+└── sandbox-btrfs/                            Sesión amnésica desechable sobre Btrfs CoW
+    └── sandbox-btrfs-manager.sh              (106 lín.)  Rollback instantáneo de /home/sandbox desde /home/.sandbox-golden
         ├── .git-hooks/pre-commit             (164 lín.)  Hook shfmt + shellcheck
         ├── .vscode/shellcheck.sh             (44 lín.)   Linter helper para el editor
         └── tests/{shared_dir,docker-make,git-make,changelog-automation}.sh
@@ -174,7 +160,6 @@ flowchart LR
         SIND["sync-stack/sync-{tries,vaughan,idalia,uploads-gracie}\n+ sync-tries-watcher"]
         GUEST["guest-sandbox/guest-session-manager.sh"]
         SAND["sandbox-btrfs/sandbox-btrfs-manager.sh"]
-        SDIR["android-stack/pj-domina-rf-shared_dir/shared_dir"]
     end
 
     M_INST --> ONB
@@ -200,7 +185,6 @@ flowchart LR
     S_SHUB --> SHUB
     S_UDEV --> SHUB
     S_STACK --> SIND
-    SDIR -.->|"genera watchers y unidades"| S_PERMS
 ```
 
 > [!WARNING]
@@ -258,13 +242,6 @@ flowchart TD
         TPIL["test-piloto-home.sh"] -->|"--dry-run"| PIL["piloto-home.sh"]
         PIL -->|"deploy"| PLUG["plugins/{niri,hyprland}-{actual,nuevo}.sh"]
     end
-
-    subgraph ANDROID["android-stack/"]
-        FULL["install_full_stack.sh"] -->|"sudo bash"| SDIR2["pj-domina-rf-shared_dir/shared_dir"]
-        FULL -->|"bash"| NUEVO["nuevo-usuario.sh"]
-        SDIR2 -->|"source"| COM["helper/common.sh"]
-        SDIR2 -->|"source"| CONF["scripts/configure_shared_directory.sh"]
-    end
 ```
 
 ---
@@ -279,8 +256,6 @@ Al revisar el código línea por línea saltan a la vista estos solapamientos ac
 | **`scripts/sync-stack/instalar.sh`** vs. **`scripts/omarchy-onboarding/converge-workstation.sh`** | Despliegue en `/usr/local/bin/`, `/etc/rclone/` y `/etc/systemd/system/` de la suite de `/z-drive`. | `converge-workstation.sh` copia desde `assets/system/` e incluye `sync-vaughan` y `synchub`; `instalar.sh` copia desde `scripts/sync-stack/` pero **omite `sync-vaughan` y `sync-vaughan.timer`** en sus arreglos de instalación. |
 | **`scripts/sync-stack/sync-hub.qml`** vs. **`scripts/sync-stack/sync-tries.qml`** | Widget de Quickshell para la barra (239 líneas cada uno). | Son **archivos idénticos byte a byte** y ambos conservan rutas hardcodeadas `/home/tanjiro/.local/bin/sync-hub-bar` y `/home/tanjiro/.local/bin/sync-all`. |
 | **`scripts/secrets/cifrar-secretos.sh`** vs. **`scripts/secrets/recifrar-interactivo.sh`** | Ambos hacen `source lib-frase.sh` y ejecutan `cifrar_paquete_seguro`. | `cifrar-secretos.sh` es el envoltorio directo que invoca `make lock-secrets`; `recifrar-interactivo.sh` añade pantalla limpia, listado previo del staging y pregunta final para borrar el directorio temporal. |
-| **`scripts/android-stack/nuevo-usuario.sh`** vs. **`scripts/android-stack/setup_other_user.sh`** | Aprovisionamiento por usuario de `ANDROID_HOME`, `agy`, `firebase`, `google-chrome` y SDK Python `google-antigravity`. | `nuevo-usuario.sh` (invocado por `install_full_stack.sh`) apunta `ANDROID_HOME` a `/opt/android-sdk`, añade `/z/android-projects` y configura Bash + Fish. `setup_other_user.sh` es una versión anterior solo para Bash que sigue apuntando `ANDROID_HOME` a `$HOME/Android/Sdk`. |
-| **`scripts/android-stack/install_full_stack.sh`** vs. **`scripts/omarchy-onboarding/converge-workstation.sh`** | Instalación de toolchain Android/Java/Kotlin/Gradle, paquetes AUR de Google y `/etc/profile.d/android.sh`. | `install_full_stack.sh` compila paquetes AUR con `makepkg` directo y llama a `pj-domina-rf-shared_dir/shared_dir`; `converge-workstation.sh` (Capa 03) instala vía `pacman` + `yay` leyendo `.chezmoidata/packages.json` y espejos de `assets/system/`. |
 | **`scripts/piloto-home/aislar-niri-test.sh`** vs. **`scripts/piloto-home/piloto-home.sh wipe`** | Detener `user@uid` y convertir `/home/niri-test` en subvolumen Btrfs dedicado (`700`). | `aislar-niri-test.sh` es un helper puntual solo para `niri-test` (sin snapshot previo); `piloto-home.sh wipe` opera sobre cualquier `*-test` y toma snapshot de seguridad antes de recrear. |
 
 ---
@@ -596,40 +571,6 @@ Al revisar el código línea por línea saltan a la vista estos solapamientos ac
 - **Quién lo invoca:** `make sandbox-status`, `make sandbox-reset` (`make/sandbox.mk`), `sandbox-btrfs-boot-reset.service` (al arrancar el sistema), PAM `/etc/pam.d/system-login` (`open_session` y `close_session`), drop-in `user@1501.service.d/rollback.conf` (`ExecStopPost` con `reset`) o manual con `sudo`.
 - **A quién llama:** `btrfs`, `pkill`.
 - **Subcomandos / env vars:** En modo CLI acepta `reset` / `rollback` / `start` / `stop` y `status`. En modo PAM actúa según `PAM_USER` (solo `sandbox`) y `PAM_TYPE` (`open_session` / `close_session`). Log en `/var/log/sandbox-btrfs.log`.
-
----
-
-### 9. `scripts/android-stack/` (y carpeta embebida `pj-domina-rf-shared_dir/`)
-
-#### `scripts/android-stack/install_full_stack.sh` (~307 líneas)
-- **Qué hace:** Instalador one-shot (debe correr como usuario estándar, nunca `root`) del stack Google/Android: instala dependencias base y JDK 21/17 + Kotlin + Gradle + `android-tools` vía `pacman`, compila paquetes AUR faltantes en `~/.cache/google_dev_stack_build` (`google-chrome`, `antigravity`, `antigravity-ide`, `android-studio-canary`, `google-cloud-cli`, más `agy`/`firebase` vía `omarchy-mise-install`/`mise`/AUR), instala el SDK Python `google-antigravity`, configura permisos compartidos sobre `/z`, `/opt/android-sdk` y `/z/android-projects` con `shared_dir`, escribe `/etc/profile.d/android.sh`, enlaza `google-chrome` y corre `nuevo-usuario.sh`.
-- **Quién lo invoca:** Manual.
-- **A quién llama:** `scripts/android-stack/pj-domina-rf-shared_dir/shared_dir` (con `sudo bash`) y `scripts/android-stack/nuevo-usuario.sh`.
-- **Flags / env vars:** Sin flags CLI. Usa `HOME` y `USER`; exporta `TMPDIR` hacia `$HOME/.cache/google_dev_stack_build/tmp`.
-
-#### `scripts/android-stack/nuevo-usuario.sh` (~170 líneas)
-- **Qué hace:** Aprovisiona el entorno Android/Google para el usuario actual: verifica grupos `kvm` y `wheel`, agrega `ANDROID_HOME=/opt/android-sdk`, `ANDROID_USER_HOME` y `ANDROID_PROJECTS_DIR=/z/android-projects` a `~/.bashrc` y `~/.config/fish/config.fish` (actualizando la ruta vieja `$HOME/Android/Sdk` si la encuentra), vincula `agy` y `firebase` vía `omarchy-mise-install` o `mise`, enlaza `google-chrome` en `~/.local/bin`, asegura `google-antigravity` en Python y verifica escritura en `/z`, `/opt/android-sdk` y `/z/android-projects`.
-- **Quién lo invoca:** `install_full_stack.sh` o manual desde cada usuario nuevo.
-- **A quién llama:** `omarchy-mise-install` / `mise`, `pip`.
-- **Flags / env vars:** Sin flags CLI. Usa `HOME`.
-
-#### `scripts/android-stack/setup_other_user.sh` (~61 líneas)
-- **Qué hace:** Versión reducida y anterior a `nuevo-usuario.sh`: solo toca `~/.bashrc` (con `ANDROID_HOME="$HOME/Android/Sdk"` en vez de `/opt/android-sdk`), vincula `agy`, `firebase`, `google-chrome` y el SDK Python `google-antigravity`.
-- **Quién lo invoca:** Manual (ningún otro script lo llama).
-- **A quién llama:** `omarchy-mise-install` / `mise`, `pip`.
-- **Flags / env vars:** Sin flags CLI. Usa `HOME`.
-
-#### Carpeta embebida `scripts/android-stack/pj-domina-rf-shared_dir/`
-Copia completa (versionada directamente en este repo, sin `.gitmodules`) de la herramienta que genera los directorios compartidos `2770` + ACLs + monitores `inotifywait` y timers de respaldo cada 30 s:
-
-- **`shared_dir` (~62 líneas):** Punto de entrada CLI (requiere `root`). Hace `source` de `helper/common.sh` y `scripts/configure_shared_directory.sh`, normaliza rutas absolutas (default `/z`) y configura cada directorio pasado como argumento.
-  - *Invocado por:* `install_full_stack.sh` (`sudo bash .../shared_dir /z /opt/android-sdk /z/android-projects`) o manual.
-  - *Flags:* `-h` / `--help` / `-help`, `--` (fin de opciones), `[DIRECTORY ...]`.
-- **`helper/common.sh` (~106 líneas — librería `source`):** Define constantes (`DEFAULT_DIR=/z`, `SHARE_GROUP=wheel`, `FIX_SCRIPT_NAME=fix_shared_dir_perms.sh`), ayuda, validaciones de root/grupo y autoinstalación de `acl` e `inotify-tools` vía `pacman`.
-- **`scripts/configure_shared_directory.sh` (~196 líneas — librería `source`):** Motor que respalda ACLs previas en `/tmp/`, aplica `root:wheel` + `2770` + ACLs recursivas y por defecto, genera `/usr/local/bin/fix_shared_dir_perms.sh`, `/usr/local/bin/<nombre>-perms_watcher.sh`, `/etc/systemd/system/<nombre>-perms.{service,timer}`, recarga `systemd` y los habilita.
-- **`scripts/verify_shared_dir_monitoring.sh` (~161 líneas):** Prueba en vivo (requiere `root`): crea un marcador temporal `root:root 0600` en cada directorio indicado y espera a que el watcher restaure `wheel` y `g+rwx`.
-  - *Flags:* `--timeout <segundos>` (default `10`), `-h` / `--help` / `-help`, `--`, `DIRECTORY...`.
-- **Scripts auxiliares de desarrollo propios de esa carpeta embebida:** `.git-hooks/pre-commit` (164 lín., acepta `SKIP_HOOKS=1`), `.vscode/shellcheck.sh` (44 lín., acepta modo opcional como primer argumento) y la suite de pruebas `tests/{shared_dir,docker-make,git-make,changelog-automation}.sh` (285 / 176 / 77 / 37 lín., usadas desde su propio `Makefile` y `make/{git,docker,aliases}.mk`).
 
 ---
 
