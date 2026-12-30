@@ -90,17 +90,6 @@ scripts/
 │   ├── sync-arch-package-secrets.sh          (100 lín.)  Copia secrets GPG entre repos *-arch vía workflow efímero en GitHub Actions
 │   └── secrets.tar.gz.age                    (paquete cifrado con age)
 │
-├── piloto-home/                              Suite reproducible de pruebas de $HOME por capas en usuarios *-test
-│   ├── README.md                             (121 lín.)
-│   ├── piloto-home.sh                        (717 lín.)  Orquestador wipe / deploy / snapshot / diff / checklist / run
-│   ├── aislar-niri-test.sh                   (57 lín.)   Aísla /home/niri-test como subvolumen Btrfs dedicado
-│   ├── test-piloto-home.sh                   (151 lín.)  Suite automatizada de pruebas en --dry-run + shellcheck
-│   └── plugins/
-│       ├── niri-actual.sh                    (55 lín.)   Plugin dotbare (niri-dotfiles + postinstall)
-│       ├── niri-nuevo.sh                     (66 lín.)   Plugin pacman (ravn-home-*) + dotbare + ravn-home-sync
-│       ├── hyprland-actual.sh                (29 lín.)   Plugin stub para Hyprland actual en omarchy-test
-│       └── hyprland-nuevo.sh                 (29 lín.)   Plugin stub para Hyprland nuevo (ravn-home-hyprland)
-│
 ├── guest-sandbox/                            Sesión amnésica volátil en RAM (tmpfs 8G)
 │   └── guest-session-manager.sh              (124 lín.)  Monta tmpfs + /etc/amnesic-skel en login y destruye en logout
 │
@@ -237,11 +226,6 @@ flowchart TD
         SI -.->|"status"| SSTAT2
         SU -.->|"status"| SSTAT2
     end
-
-    subgraph PILOTO["piloto-home/"]
-        TPIL["test-piloto-home.sh"] -->|"--dry-run"| PIL["piloto-home.sh"]
-        PIL -->|"deploy"| PLUG["plugins/{niri,hyprland}-{actual,nuevo}.sh"]
-    end
 ```
 
 ---
@@ -256,7 +240,6 @@ Al revisar el código línea por línea saltan a la vista estos solapamientos ac
 | **`scripts/sync-stack/instalar.sh`** vs. **`scripts/omarchy-onboarding/converge-workstation.sh`** | Despliegue en `/usr/local/bin/`, `/etc/rclone/` y `/etc/systemd/system/` de la suite de `/z-drive`. | `converge-workstation.sh` copia desde `assets/system/` e incluye `sync-vaughan` y `synchub`; `instalar.sh` copia desde `scripts/sync-stack/` pero **omite `sync-vaughan` y `sync-vaughan.timer`** en sus arreglos de instalación. |
 | **`scripts/sync-stack/sync-hub.qml`** vs. **`scripts/sync-stack/sync-tries.qml`** | Widget de Quickshell para la barra (239 líneas cada uno). | Son **archivos idénticos byte a byte** y ambos conservan rutas hardcodeadas `/home/tanjiro/.local/bin/sync-hub-bar` y `/home/tanjiro/.local/bin/sync-all`. |
 | **`scripts/secrets/cifrar-secretos.sh`** vs. **`scripts/secrets/recifrar-interactivo.sh`** | Ambos hacen `source lib-frase.sh` y ejecutan `cifrar_paquete_seguro`. | `cifrar-secretos.sh` es el envoltorio directo que invoca `make lock-secrets`; `recifrar-interactivo.sh` añade pantalla limpia, listado previo del staging y pregunta final para borrar el directorio temporal. |
-| **`scripts/piloto-home/aislar-niri-test.sh`** vs. **`scripts/piloto-home/piloto-home.sh wipe`** | Detener `user@uid` y convertir `/home/niri-test` en subvolumen Btrfs dedicado (`700`). | `aislar-niri-test.sh` es un helper puntual solo para `niri-test` (sin snapshot previo); `piloto-home.sh wipe` opera sobre cualquier `*-test` y toma snapshot de seguridad antes de recrear. |
 
 ---
 
@@ -514,47 +497,6 @@ Al revisar el código línea por línea saltan a la vista estos solapamientos ac
 - **Quién lo invoca:** Manual.
 - **A quién llama:** `gh` (`auth token`, `api`, `run list`, `run watch`, `secret list`), `git`.
 - **Argumentos / env vars:** `[TARGET_REPO]` (default `robert-flo/ravn-git-bare-clone-arch`). Sin flags ni env vars propias (usa la sesión activa de `gh`).
-
----
-
-### 7. `scripts/piloto-home/`
-
-#### `scripts/piloto-home/piloto-home.sh` (~717 líneas)
-- **Qué hace:** Suite reproducible para comparar despliegues de `$HOME` por capas en usuarios desechables. Impone un candado duro de seguridad: rechaza cualquier usuario cuyo nombre no termine en `-test` o cuyo home no sea `/home/<usuario>`. Permite hacer `wipe` (snapshot Btrfs previo de seguridad + detener `user@uid` + recrear subvolumen limpio), `deploy` vía plugins, `snapshot` read-only idempotente, `diff` estructurado en Markdown con exclusiones de archivos volátiles (`.cache`, `state`, `Trash`, historiales, logs, sockets, locks), `checklist` SDDM y `run` (encadena `wipe` → `deploy` → `snapshot`).
-- **Quién lo invoca:** `test-piloto-home.sh` o manual.
-- **A quién llama:** `scripts/piloto-home/plugins/<metodo>.sh` (en `deploy`), `btrfs`, `systemctl`, `diff`.
-- **Subcomandos:** `wipe`, `deploy <metodo>`, `snapshot <etiqueta>`, `diff <a> <b>`, `checklist`, `run`, `help`.
-- **Flags y opciones:** `-u|--user <usuario>`, `-m|--metodo <nombre>`, `-l|--etiqueta <nombre>`, `-s|--snap-dir <dir>` (default `/home/.<usuario>-snaps`), `--force-snapshot`, `--profile-repo <url>`, `--profile-branch <rama>`, `--dotfiles-repo <url>`, `--dotfiles-branch <rama>`, `--state-dir <dir>` (default `~/.local/state/piloto-home`), `--dry-run`, `-v|--verbose`, `-h|--help`.
-- **Variables de entorno:** Lee `SUDO_USER` / `HOME`; exporta hacia los plugins `TARGET_USER`, `TARGET_HOME`, `TARGET_UID`, `PROFILE_REPO`, `PROFILE_BRANCH`, `DOTFILES_REPO`, `DOTFILES_BRANCH`, `DRY_RUN`, `VERBOSE`.
-
-#### `scripts/piloto-home/aislar-niri-test.sh` (~57 líneas)
-- **Qué hace:** Garantiza de forma idempotente que `/home/niri-test` sea un subvolumen Btrfs dedicado propiedad de `niri-test:niri-test` con permisos `700` (si era un directorio normal, detiene `user@uid`, lo mueve/borra y crea el subvolumen).
-- **Quién lo invoca:** Manual con `sudo`.
-- **A quién llama:** `btrfs`, `systemctl`.
-- **Flags / env vars:** Ninguno (`TARGET_USER="niri-test"` fijo).
-
-#### `scripts/piloto-home/test-piloto-home.sh` (~151 líneas)
-- **Qué hace:** Suite de verificación automatizada para `piloto-home.sh` sin mutar el sistema: corre `shellcheck` sobre el orquestador y sus 4 plugins, prueba que rechace usuarios no `-test` (`omarchy`, `root`, `niri`, `test`, `niri-test-produccion`), valida todos los subcomandos en `--dry-run` y hace una prueba unitaria de `diff` con fixtures verificando que ignore volátiles y detecte cambios reales.
-- **Quién lo invoca:** Manual.
-- **A quién llama:** `scripts/piloto-home/piloto-home.sh`, `shellcheck`.
-- **Flags / env vars:** Sin flags CLI. Usa `HOME` para fixtures temporales en `~/.local/state/piloto-home/test-suite`.
-
-#### `scripts/piloto-home/plugins/niri-actual.sh` (~55 líneas)
-- **Qué hace:** Plugin de despliegue del método actual para Niri en usuarios `*-test`: inicializa `dotbare finit` con `robert-flo/niri-dotfiles`, configura el repo bare `~/.cfg` y ejecuta `~/.local/bin/niri-dotfiles-postinstall`.
-- **Quién lo invoca:** `piloto-home.sh deploy niri-actual`.
-- **A quién llama:** `dotbare`, `git`, `~/.local/bin/niri-dotfiles-postinstall`.
-- **Env vars:** `TARGET_USER` (obligatoria, debe terminar en `-test`), `TARGET_HOME`, `TARGET_UID`, `DOTFILES_REPO`, `DOTFILES_BRANCH`, `DRY_RUN`.
-
-#### `scripts/piloto-home/plugins/niri-nuevo.sh` (~66 líneas)
-- **Qué hace:** Plugin del método por capas para Niri en usuarios `*-test`: instala `ravn-home-common` y `ravn-home-niri` vía `pacman`, clona `robert-flo/ravn-home-profile-niri` con `dotbare finit` y ejecuta `ravn-home-sync`.
-- **Quién lo invoca:** `piloto-home.sh deploy niri-nuevo`.
-- **A quién llama:** `pacman`, `dotbare`, `git`, `ravn-home-sync`.
-- **Env vars:** `TARGET_USER` (obligatoria, `*-test`), `TARGET_HOME`, `PROFILE_REPO`, `PROFILE_BRANCH`, `DRY_RUN`.
-
-#### `scripts/piloto-home/plugins/hyprland-actual.sh` (~29 líneas) y `hyprland-nuevo.sh` (~29 líneas)
-- **Qué hacen:** Plugins *stub* enchufables para pruebas en `omarchy-test` (`hyprland-actual` apunta a `/etc/skel` + Omarchy base; `hyprland-nuevo` deja el hueco para `ravn-home-common` + `ravn-home-hyprland`). Ambos validan `TARGET_USER` (`*-test`) y soportan `DRY_RUN=1`.
-- **Quién los invoca:** `piloto-home.sh deploy hyprland-{actual,nuevo}` y `test-piloto-home.sh`.
-- **Env vars:** `TARGET_USER`, `TARGET_HOME`, `DRY_RUN`.
 
 ---
 
