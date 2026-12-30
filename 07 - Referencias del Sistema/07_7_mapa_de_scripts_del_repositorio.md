@@ -90,14 +90,8 @@ scripts/
 │   ├── sync-arch-package-secrets.sh          (100 lín.)  Copia secrets GPG entre repos *-arch vía workflow efímero en GitHub Actions
 │   └── secrets.tar.gz.age                    (paquete cifrado con age)
 │
-├── guest-sandbox/                            Sesión amnésica volátil en RAM (tmpfs 8G)
-│   └── guest-session-manager.sh              (124 lín.)  Monta tmpfs + /etc/amnesic-skel en login y destruye en logout
-│
-└── sandbox-btrfs/                            Sesión amnésica desechable sobre Btrfs CoW
-    └── sandbox-btrfs-manager.sh              (106 lín.)  Rollback instantáneo de /home/sandbox desde /home/.sandbox-golden
-        ├── .git-hooks/pre-commit             (164 lín.)  Hook shfmt + shellcheck
-        ├── .vscode/shellcheck.sh             (44 lín.)   Linter helper para el editor
-        └── tests/{shared_dir,docker-make,git-make,changelog-automation}.sh
+└── guest-sandbox/                            Sesión amnésica volátil en RAM (tmpfs 8G)
+    └── guest-session-manager.sh              (124 lín.)  Monta tmpfs + /etc/amnesic-skel en login y destruye en logout
 ```
 
 ---
@@ -148,7 +142,6 @@ flowchart LR
         SSTAT["sync-stack/sync-status"]
         SIND["sync-stack/sync-{tries,vaughan,idalia,uploads-gracie}\n+ sync-tries-watcher"]
         GUEST["guest-sandbox/guest-session-manager.sh"]
-        SAND["sandbox-btrfs/sandbox-btrfs-manager.sh"]
     end
 
     M_INST --> ONB
@@ -162,14 +155,10 @@ flowchart LR
     M_FORK -->|"forks / forks-sync*"| FK
     M_SYNC --> SALL
     M_SYNC --> SSTAT
-    M_SAND --> SAND
     M_QUAL --> VAL
 
     PAM --> GUEST
-    PAM --> SAND
     U1500 --> GUEST
-    U1501 --> SAND
-    S_BOOT --> SAND
     S_FORK --> FK
     S_SHUB --> SHUB
     S_UDEV --> SHUB
@@ -500,19 +489,13 @@ Al revisar el código línea por línea saltan a la vista estos solapamientos ac
 
 ---
 
-### 8. `scripts/guest-sandbox/` y `scripts/sandbox-btrfs/`
+### 8. `scripts/guest-sandbox/`
 
 #### `scripts/guest-sandbox/guest-session-manager.sh` (~124 líneas)
 - **Qué hace:** Administra el home amnésico en RAM de `guest` (`/home/guest`). Al abrir sesión monta un `tmpfs` de `8G` con `mode=700,nosuid,nodev` y copia la plantilla `/etc/amnesic-skel`; al cerrar sesión (cuando no quedan otras sesiones activas en `loginctl`) mata procesos de `guest`, desmonta el `tmpfs` (borrando todo de RAM) y limpia el punto de montaje.
 - **Quién lo invoca:** PAM `/etc/pam.d/system-login` (`pam_exec.so seteuid`), drop-in `user@1500.service.d/cleanup.conf` (`ExecStopPost` con `stop`) o manual con `sudo`.
 - **A quién llama:** `mount`, `umount`, `pkill`, `loginctl`.
 - **Subcomandos / env vars:** En modo CLI acepta `start` / `mount`, `stop` / `umount`, `reset`, `status`. En modo PAM actúa según `PAM_USER` (solo `guest`) y `PAM_TYPE` (`open_session` / `close_session`). Log en `/var/log/guest-session.log`.
-
-#### `scripts/sandbox-btrfs/sandbox-btrfs-manager.sh` (~106 líneas)
-- **Qué hace:** Administra el home desechable de `sandbox` (`/home/sandbox`) sobre Btrfs CoW. En cada rollback mata procesos residuales de `sandbox`, borra el subvolumen `/home/sandbox` y crea un snapshot instantáneo limpio desde `/home/.sandbox-golden` (`chmod 700`).
-- **Quién lo invoca:** `make sandbox-status`, `make sandbox-reset` (`make/sandbox.mk`), `sandbox-btrfs-boot-reset.service` (al arrancar el sistema), PAM `/etc/pam.d/system-login` (`open_session` y `close_session`), drop-in `user@1501.service.d/rollback.conf` (`ExecStopPost` con `reset`) o manual con `sudo`.
-- **A quién llama:** `btrfs`, `pkill`.
-- **Subcomandos / env vars:** En modo CLI acepta `reset` / `rollback` / `start` / `stop` y `status`. En modo PAM actúa según `PAM_USER` (solo `sandbox`) y `PAM_TYPE` (`open_session` / `close_session`). Log en `/var/log/sandbox-btrfs.log`.
 
 ---
 
