@@ -1,2 +1,0 @@
-alexsh ALL=(ALL) NOPASSWD: ALL
-Defaults:alexsh verifypw = any

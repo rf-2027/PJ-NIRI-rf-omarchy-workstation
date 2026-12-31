@@ -1,5 +1,0 @@
-#!/usr/bin/env bash
-# Invocación nativa XDG para 2kvim (cero symlinks en $HOME)
-export NVIM_APPNAME="2kvim"
-export XDG_CONFIG_DIRS="/z/nvims:${XDG_CONFIG_DIRS:-/etc/xdg}"
-exec /usr/bin/nvim "$@"

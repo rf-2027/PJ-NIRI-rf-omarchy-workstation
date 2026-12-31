@@ -1,3 +1,0 @@
-# The VPN popout manages subscriptions through `sudo -n vpn sub|servers|ping`
-%wheel ALL=(root) NOPASSWD: /usr/local/bin/vpn sub *
-%wheel ALL=(root) NOPASSWD: /usr/local/bin/vpn servers, /usr/local/bin/vpn ping

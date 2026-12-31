@@ -1,8 +1,0 @@
-[Unit]
-Description=Resource Slice for Guest Amnesic User
-Before=slices.target
-
-[Slice]
-CPUWeight=100
-MemoryMax=8G
-TasksMax=2048
