@@ -1,5 +1,0 @@
-#!/usr/bin/env bash
-# Invocación nativa XDG para cvim / Craftzdog (cero symlinks en $HOME)
-export NVIM_APPNAME="cvim"
-export XDG_CONFIG_DIRS="/z/nvims:${XDG_CONFIG_DIRS:-/etc/xdg}"
-exec /usr/bin/nvim "$@"
